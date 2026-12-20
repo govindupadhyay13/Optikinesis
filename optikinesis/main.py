@@ -8,6 +8,7 @@ import traceback
 from pathlib import Path
 
 from .app import AppController
+from .ui.assets import apply_window_icon
 from .ui.main_window import MainWindow
 from .ui.tour_window import TourWindow
 from .ui.tray import TrayIcon
@@ -27,7 +28,12 @@ def main() -> None:
     _enable_dpi_awareness()
 
     root = tk.Tk()
-    root.withdraw()
+    root.title("OptiKinesis")
+    apply_window_icon(root)
+
+    tray_only = "--tray" in sys.argv
+    if tray_only:
+        root.withdraw()
 
     ui_queue: queue.Queue = queue.Queue()
 
@@ -36,14 +42,15 @@ def main() -> None:
 
     entry_script = str(Path(__file__).resolve().parent.parent / "run_optikinesis.py")
     controller = AppController(entry_script=entry_script)
-    main_win = MainWindow(root, controller)
-    tour_win = TourWindow(root, controller)
-    tray = TrayIcon(controller, dispatch_ui)
 
     def _quit() -> None:
         tray.stop()
         controller.shutdown()
         root.quit()
+
+    main_win = MainWindow(root, controller, on_quit=_quit)
+    tour_win = TourWindow(root, controller, on_complete=lambda: main_win.show("setup"))
+    tray = TrayIcon(controller, dispatch_ui)
 
     controller.on_state_change = lambda: dispatch_ui(tray.refresh)
     controller.on_open_settings = lambda: main_win.show()
@@ -52,11 +59,10 @@ def main() -> None:
 
     controller.start()
 
-    tray_only = "--tray" in sys.argv
     if not controller.settings.has_completed_onboarding:
-        root.after(150, tour_win.show)
+        tour_win.show()
     elif not tray_only:
-        root.after(150, main_win.show)
+        main_win.show()
 
     def _pump_ui() -> None:
         while True:

@@ -113,16 +113,27 @@ def test_tilt_and_stale_neutral():
     assert [e.gesture for e in ev2] == [HeadGesture.TILT_LEFT]
 
     # Swap direction
-    d2 = GestureDetector(GestureSettings(swap_tilt_direction=True))
+    d2 = GestureDetector(GestureSettings(tilt_angle=20.0, tilt_hold=0.3, swap_tilt_direction=True))
     assert [e.gesture for e in feed(d2, pitch=[0.0] * 21, roll=[0.0] + [30.0] * 20)] == [HeadGesture.TILT_LEFT]
 
     # Stale neutral recovers
-    d3 = GestureDetector()
+    d3 = GestureDetector(GestureSettings(tilt_angle=20.0, tilt_hold=0.3))
     feed(d3, pitch=[0.0], roll=[50.0])
     feed(d3, pitch=[0.0] * 150, roll=[0.0] * 150, start=1 / HZ)
     assert d3.relative_roll(0.0) == pytest.approx(0.0, abs=1.0)
     ev3 = feed(d3, pitch=[0.0] * 20, roll=[30.0] * 20, start=151 / HZ)
     assert [e.gesture for e in ev3] == [HeadGesture.TILT_RIGHT]
+
+
+def test_two_second_tilt_toggles_scroll_mode_default():
+    d = GestureDetector()
+    # Holding tilt < 2.0s (e.g. 1.2s = 30 frames) does not fire
+    assert feed(d, pitch=[0.0] * 35, roll=[0.0] * 5 + [20.0] * 30) == []
+    # Holding tilt >= 2.0s (55 frames = 2.2s) fires once
+    ev = feed(d, pitch=[0.0] * 60, roll=[0.0] * 5 + [20.0] * 55, start=2.0)
+    assert [e.gesture for e in ev] == [HeadGesture.TILT_RIGHT]
+    assert ActionMap.DEFAULTS[Trigger.TILT_LEFT] == PointerAction.TOGGLE_SCROLL_MODE
+    assert ActionMap.DEFAULTS[Trigger.TILT_RIGHT] == PointerAction.TOGGLE_SCROLL_MODE
 
 
 def test_dwell_detector():

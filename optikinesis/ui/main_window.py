@@ -25,7 +25,7 @@ WARN = "#FF9F0A"
 
 
 class MainWindow:
-    """Multi-pane Settings window matching AirCursor's 5 panes."""
+    """Multi-pane Settings window with 5 configuration panes."""
 
     def __init__(self, root: tk.Tk, controller: AppController) -> None:
         self.root = root

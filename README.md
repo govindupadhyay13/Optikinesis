@@ -1,6 +1,8 @@
-# Optikinesis (Windows)
+# OptiKinesis (Windows)
 
-Hands-free head-tracking pointer & gesture control for Windows, built as a full Windows port of [AirCursor](https://github.com/m-afham/AirCursor).
+Hands-free head-tracking pointer & gesture control for Windows.
+
+🌐 **Website:** [https://govindupadhyay13.github.io/Optikinesis/](https://govindupadhyay13.github.io/Optikinesis/)
 
 ## Features
 - **120 Hz Smoothed Head Pointer** — Velocity-based relative mapping with deadzone, bounded acceleration, and frame-rate-independent exponential smoothing (`PointerMapper`, `PointerSmoother`).

@@ -11,8 +11,8 @@ from .settings import PointerSettings
 class ScrollMapper:
     """Reference-point (joystick) vertical scroll relative to the neutral anchor pitch."""
 
-    DEADZONE_DEGREES: float = 3.5
-    UNITS_PER_DEGREE_SEC: float = 22.0
+    DEADZONE_DEGREES: float = 3.0
+    UNITS_PER_DEGREE_SEC: float = 24.0
 
     @staticmethod
     def vertical_speed(pitch_deg: float, anchor_pitch_deg: float, settings: PointerSettings) -> float:

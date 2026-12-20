@@ -207,7 +207,7 @@ class WebcamHeadTracker:
                 gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
                 h, w = gray.shape[:2]
 
-                if prev_gray is None or prev_pts is None or len(prev_pts) < 10 or frames_since_seed >= 150:
+                if prev_gray is None or prev_pts is None or len(prev_pts) < 10:
                     pts = _seed_features(gray)
                     if pts is None or len(pts) < 6:
                         if face_detected:

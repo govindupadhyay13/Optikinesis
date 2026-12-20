@@ -169,6 +169,7 @@ class AppController:
         self._last_frame_delta: float = 0.0
         self._scroll_remainder = Vec2(0.0, 0.0)
         self._latest_pitch_deg: Optional[float] = None
+        self._natural_pitch_deg: Optional[float] = None
         self._scroll_anchor_pitch: Optional[float] = None
         self._last_sample_time: float = 0.0
         self._last_live_publish: float = 0.0
@@ -278,7 +279,12 @@ class AppController:
                 self._end_drag(pos[0], pos[1])
             self.mode = new_mode
             self._scroll_remainder = Vec2(0.0, 0.0)
-            self._scroll_anchor_pitch = self._latest_pitch_deg if new_mode == TrackingMode.SCROLL else None
+            if new_mode == TrackingMode.SCROLL:
+                self._scroll_anchor_pitch = (
+                    self._natural_pitch_deg if self._natural_pitch_deg is not None else self._latest_pitch_deg
+                )
+            else:
+                self._scroll_anchor_pitch = None
             self._smoother.reset()
             self._dwell.reset()
             self.cursor_overlay.hide()
@@ -389,6 +395,9 @@ class AppController:
                 self._last_motion_error = None
 
             enabled = set(self.settings.actions.enabled_head_gestures)
+            if self.mode == TrackingMode.SCROLL:
+                # While scrolling, only allow tilt gestures to exit scroll mode; prevent accidental shake-pause or nod-click.
+                enabled = {g for g in enabled if g in (HeadGesture.TILT_LEFT, HeadGesture.TILT_RIGHT)}
             if self._nod_calibration is not None:
                 enabled.add(HeadGesture.NOD)
 
@@ -406,7 +415,13 @@ class AppController:
                 return
 
             roll_deg = AngleMath.degrees(sample.roll)
-            self._latest_pitch_deg = AngleMath.degrees(sample.pitch)
+            pitch_deg = AngleMath.degrees(sample.pitch)
+            self._latest_pitch_deg = pitch_deg
+            if self.mode == TrackingMode.POINTER and abs(rates.pitch) < 15.0:
+                if self._natural_pitch_deg is None:
+                    self._natural_pitch_deg = pitch_deg
+                else:
+                    self._natural_pitch_deg += AngleMath.wrapped_delta_degrees(pitch_deg, self._natural_pitch_deg) * 0.03
             if self.tracking_enabled:
                 vel = PointerMapper.cursor_velocity(rates, self.settings.pointer)
                 self._smoother.set_target(vel, host_now)
@@ -596,6 +611,9 @@ class AppController:
             self._post(cx, cy)
             self._smoother.reset()
             self._gestures.reset_tilt_baseline()
+            self._natural_pitch_deg = self._latest_pitch_deg
+            if self.mode == TrackingMode.SCROLL:
+                self._scroll_anchor_pitch = self._natural_pitch_deg
             self.toast("Recentered")
         elif action in _ACTION_KEY_COMBOS:
             self.synth.key_combo(_ACTION_KEY_COMBOS[action])

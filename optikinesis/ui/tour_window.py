@@ -83,6 +83,11 @@ class TourWindow:
         )
         self.next_btn.pack(side="right")
 
+        win.lift()
+        win.focus_force()
+        win.attributes("-topmost", True)
+        win.after(150, lambda: win.winfo_exists() and win.attributes("-topmost", False))
+
         self._render()
         self._tick()
 
@@ -94,6 +99,11 @@ class TourWindow:
 
     def _go(self, delta: int) -> None:
         self.step_idx = max(0, min(len(self.STEPS) - 1, self.step_idx + delta))
+        win.lift()
+        win.focus_force()
+        win.attributes("-topmost", True)
+        win.after(150, lambda: win.winfo_exists() and win.attributes("-topmost", False))
+
         self._render()
 
     def _next(self) -> None:
@@ -113,6 +123,11 @@ class TourWindow:
         ok, msg = self.controller.grant_onboarding_permissions()
         self._perm_ok = ok
         self._perm_status = msg
+        win.lift()
+        win.focus_force()
+        win.attributes("-topmost", True)
+        win.after(150, lambda: win.winfo_exists() and win.attributes("-topmost", False))
+
         self._render()
 
     def _render(self) -> None:
@@ -141,9 +156,12 @@ class TourWindow:
 
             logo_file = asset_path("icon.png")
             if logo_file is not None:
-                img = Image.open(logo_file).convert("RGBA").resize((84, 84), Image.Resampling.LANCZOS)
-                self._logo_photo = ImageTk.PhotoImage(img)
-                tk.Label(self.body_frame, image=self._logo_photo, bg=BG).pack(anchor="w", pady=(0, 12))
+                try:
+                    img = Image.open(logo_file).convert("RGBA").resize((84, 84), Image.Resampling.LANCZOS)
+                    self._logo_photo = ImageTk.PhotoImage(img)
+                    tk.Label(self.body_frame, image=self._logo_photo, bg=BG).pack(anchor="w", pady=(0, 12))
+                except Exception:
+                    pass
 
             tk.Label(
                 self.body_frame,

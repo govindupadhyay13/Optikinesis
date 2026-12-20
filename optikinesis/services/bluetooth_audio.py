@@ -83,7 +83,7 @@ def set_launch_at_startup(enabled: bool, entry_script: str) -> Optional[str]:
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
             if enabled:
-                cmd = f'"{sys.executable}" "{entry_script}"'
+                cmd = f'"{sys.executable}" "{entry_script}" --tray'
                 winreg.SetValueEx(key, _APP_NAME, 0, winreg.REG_SZ, cmd)
             else:
                 try:

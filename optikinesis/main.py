@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import ctypes
 import queue
+import sys
 import tkinter as tk
+import traceback
 from pathlib import Path
 
 from .app import AppController
@@ -50,8 +52,11 @@ def main() -> None:
 
     controller.start()
 
+    tray_only = "--tray" in sys.argv
     if not controller.settings.has_completed_onboarding:
-        root.after(400, tour_win.show)
+        root.after(150, tour_win.show)
+    elif not tray_only:
+        root.after(150, main_win.show)
 
     def _pump_ui() -> None:
         while True:
@@ -71,4 +76,11 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:
+        err = traceback.format_exc()
+        try:
+            ctypes.windll.user32.MessageBoxW(0, err[:1500], "OptiKinesis Startup Error", 0x10)
+        except Exception:
+            pass

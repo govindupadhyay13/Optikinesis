@@ -228,22 +228,48 @@ class MainWindow:
         return card
 
     def _build_setup(self) -> None:
-        self._page_header("Overview & Setup", "Manage your hands-free head control, calibration, and system readiness.")
+        self._page_header("Dashboard & Overview", "Real-time head-tracking status, your active profile, and quick controls.")
 
-        c = self._card("ONBOARDING & CALIBRATION")
-        tk.Label(c, text="Hands-free head pointer for Windows", bg=CARD_BG, fg=FG, font=("Segoe UI", 15, "bold")).pack(anchor="w")
+        # 4-Column KPI Row
+        kpi_row = tk.Frame(self.content, bg=BG)
+        kpi_row.pack(fill="x", pady=(0, 18))
+        s = self.controller.settings
+        kpis = [
+            ("TRACKING STATUS", self.controller.status_text, GOOD if self.controller.tracking_enabled else WARN),
+            ("CLICK STYLE", s.control_style, ACCENT),
+            ("POINTER SPEED", f"{s.pointer.sensitivity:.2f}×", FG),
+            ("ACTIVE PROFILE", s.user_profile.split("&")[0].strip(), FG),
+        ]
+        for idx, (label, value, color) in enumerate(kpis):
+            tile = tk.Frame(kpi_row, bg=CARD_BG, padx=18, pady=14, highlightbackground=BORDER, highlightthickness=1)
+            tile.pack(side="left", fill="both", expand=True, padx=(0, 12 if idx < 3 else 0))
+            tk.Label(tile, text=label, bg=CARD_BG, fg=MUTED, font=("Segoe UI", 8, "bold")).pack(anchor="w")
+            lbl = tk.Label(tile, text=value, bg=CARD_BG, fg=color, font=("Segoe UI", 14, "bold"))
+            lbl.pack(anchor="w", pady=(4, 0))
+            if idx == 0:
+                self._live_labels["dash_status"] = lbl
+
+        c = self._card("QUICK CONTROLS & ONBOARDING")
+        tk.Label(c, text="Hands-free head pointer for Windows", bg=CARD_BG, fg=FG, font=("Segoe UI", 14, "bold")).pack(anchor="w")
         tk.Label(
             c,
             text="Turn your head to move the cursor. Rest on a button for Smart Hover Click, nod to click at your pre-nod aim, or tilt left/right for 2 seconds to toggle Scroll Mode.",
-            bg=CARD_BG, fg=MUTED, font=("Segoe UI", 10), wraplength=780, justify="left",
+            bg=CARD_BG, fg=MUTED, font=("Segoe UI", 10), wraplength=820, justify="left",
         ).pack(anchor="w", pady=(6, 14))
+        btn_row = tk.Frame(c, bg=CARD_BG)
+        btn_row.pack(anchor="w")
         tk.Button(
-            c, text="Replay Guided Tour & Nod Calibration", bg=ACCENT, fg="white", bd=0, padx=18, pady=9,
+            btn_row, text="Recenter Cursor (Ctrl+Alt+C)", bg=ACCENT, fg="white", bd=0, padx=16, pady=9,
+            font=("Segoe UI", 10, "bold"), cursor="hand2",
+            command=self.controller.recenter_now,
+        ).pack(side="left", padx=(0, 10))
+        tk.Button(
+            btn_row, text="Replay Guided Setup", bg=ACCENT_SOFT, fg=ACCENT, bd=0, padx=16, pady=9,
             font=("Segoe UI", 10, "bold"), cursor="hand2",
             command=lambda: self.controller.on_open_tour and self.controller.on_open_tour(),
-        ).pack(anchor="w")
+        ).pack(side="left")
 
-        c2 = self._card("SYSTEM READINESS")
+        c2 = self._card("SYSTEM READINESS & TELEMETRY")
         rows = [
             ("Permissions & Input Injection", "Granted & Ready" if self.controller.permissions_granted else "Pending setup", self.controller.permissions_granted),
             ("Webcam Head Tracking", "Active" if self.controller.webcam.is_running else ("Available" if self.controller.webcam.is_available else "Unavailable"), self.controller.webcam.is_available),
@@ -469,6 +495,11 @@ class MainWindow:
         self.mode_btn.configure(
             text="Switch to Pointer Mode" if self.controller.mode == TrackingMode.SCROLL else "Switch to Scroll Mode"
         )
+        if "dash_status" in self._live_labels:
+            self._live_labels["dash_status"].configure(
+                text=self.controller.status_text,
+                fg=GOOD if self.controller.tracking_enabled else WARN,
+            )
         if "sensor" in self._live_labels:
             lr = self.controller.live
             if lr.has_data:

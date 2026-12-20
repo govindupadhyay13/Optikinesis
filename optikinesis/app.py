@@ -345,6 +345,7 @@ class AppController:
             if ok:
                 ok, _ = cap.read()
             cap.release()
+            time.sleep(0.15)
             if not ok and self.settings.motion_source == "webcam":
                 return False, "No webcam frame received. Check camera privacy settings in Windows."
         except Exception as e:

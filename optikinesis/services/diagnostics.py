@@ -1,15 +1,28 @@
 from __future__ import annotations
 
 import logging
+import os
 import platform
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Optional
 
 log = logging.getLogger("Optikinesis")
 if not log.handlers:
-    handler = logging.StreamHandler()
-    handler.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
-    log.addHandler(handler)
+    try:
+        appdata = os.environ.get("APPDATA") or str(Path.home())
+        log_dir = Path(appdata) / "Optikinesis"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        fh = logging.FileHandler(log_dir / "optikinesis.log", encoding="utf-8")
+        fh.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
+        log.addHandler(fh)
+    except Exception:
+        pass
+    import sys
+    if sys.stderr is not None:
+        sh = logging.StreamHandler()
+        sh.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
+        log.addHandler(sh)
     log.setLevel(logging.INFO)
 
 

@@ -139,6 +139,9 @@ class WebcamHeadTracker:
 
     def _run(self) -> None:
         try:
+            import os
+            import sys
+            from pathlib import Path
             import cv2
             import numpy as np
         except Exception as e:
@@ -147,10 +150,21 @@ class WebcamHeadTracker:
                 self.on_error(f"Webcam dependencies missing: {e}")
             return
 
-        cap = cv2.VideoCapture(self.camera_index, cv2.CAP_DSHOW)
-        if not cap.isOpened():
-            cap = cv2.VideoCapture(self.camera_index)
-        if not cap.isOpened():
+        cap = None
+        for attempt in range(3):
+            for backend in (cv2.CAP_DSHOW, cv2.CAP_MSMF, None):
+                c = cv2.VideoCapture(self.camera_index, backend) if backend is not None else cv2.VideoCapture(self.camera_index)
+                if c.isOpened():
+                    ok, _test = c.read()
+                    if ok:
+                        cap = c
+                        break
+                c.release()
+            if cap is not None:
+                break
+            time.sleep(0.25)
+
+        if cap is None or not cap.isOpened():
             self.is_running = False
             if self.on_error:
                 self.on_error(f"Could not open camera {self.camera_index}")
@@ -160,9 +174,24 @@ class WebcamHeadTracker:
         cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
         cap.set(cv2.CAP_PROP_FPS, 60)
 
-        cascade = cv2.CascadeClassifier(
-            cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
-        )
+        xml_name = "haarcascade_frontalface_default.xml"
+        cascade_candidates = []
+        if hasattr(cv2, "data") and hasattr(cv2.data, "haarcascades"):
+            cascade_candidates.append(Path(cv2.data.haarcascades) / xml_name)
+        meipass = getattr(sys, "_MEIPASS", None)
+        if meipass:
+            cascade_candidates.append(Path(meipass) / "cv2" / "data" / xml_name)
+            cascade_candidates.append(Path(meipass) / "assets" / xml_name)
+        cascade_candidates.append(Path(cv2.__file__).resolve().parent / "data" / xml_name)
+
+        cascade_path = next((str(p) for p in cascade_candidates if p.exists()), "")
+        cascade = cv2.CascadeClassifier(cascade_path)
+        if cascade.empty():
+            cap.release()
+            self.is_running = False
+            if self.on_error:
+                self.on_error(f"Face cascade file missing or unreadable ({cascade_path or 'not found'})")
+            return
         lk_params = dict(
             winSize=(19, 19),
             maxLevel=3,

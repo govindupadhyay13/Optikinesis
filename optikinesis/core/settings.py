@@ -124,6 +124,8 @@ class AppSettings:
     motion_source: str = "auto"  # "auto", "webcam", "udp"
     udp_port: int = 4242
     camera_index: int = 0
+    user_profile: str = "Productivity & Multitasking"
+    control_style: str = "Hover + Nod"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -140,6 +142,8 @@ class AppSettings:
             "motion_source": self.motion_source,
             "udp_port": self.udp_port,
             "camera_index": self.camera_index,
+            "user_profile": self.user_profile,
+            "control_style": self.control_style,
         }
 
     @classmethod
@@ -174,6 +178,8 @@ class AppSettings:
             motion_source=motion_src,
             udp_port=udp_port,
             camera_index=cam_idx,
+            user_profile=str(data["user_profile"]) if isinstance(data.get("user_profile"), str) else defaults.user_profile,
+            control_style=str(data["control_style"]) if isinstance(data.get("control_style"), str) else defaults.control_style,
         )
 
     def migrated(self) -> AppSettings:

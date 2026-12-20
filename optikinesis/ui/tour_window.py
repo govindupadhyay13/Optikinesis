@@ -6,7 +6,7 @@ from typing import Callable, Optional
 from PIL import Image, ImageTk
 
 from ..app import AppController
-from ..core.actions import Trigger
+from ..core.actions import PointerAction, Trigger
 from .assets import apply_window_icon, asset_path
 
 BG = "#FFFFFF"
@@ -21,9 +21,9 @@ WARN = "#D97706"
 
 
 class TourWindow:
-    """Full-screen maximized 5-step onboarding wizard rendered in the primary Tk root."""
+    """Full-screen maximized 6-step onboarding wizard rendered in the primary Tk root."""
 
-    STEPS = ["welcome", "permissions", "rules", "tryit", "done"]
+    STEPS = ["welcome", "permissions", "preferences", "rules", "tryit", "done"]
 
     def __init__(
         self,
@@ -177,7 +177,7 @@ class TourWindow:
             ).pack(anchor="w", pady=6)
 
         elif step == "permissions":
-            self.eyebrow.configure(text="STEP 1 OF 4 · PERMISSIONS")
+            self.eyebrow.configure(text="STEP 1 OF 5 · PERMISSIONS")
             self.title_lbl.configure(text="Allow camera & pointer control")
             self.next_btn.configure(text="Continue", state="normal" if self._perm_ok else "disabled")
 
@@ -217,8 +217,71 @@ class TourWindow:
                     justify="left",
                 ).pack(anchor="w", pady=(6, 0))
 
+        elif step == "preferences":
+            self.eyebrow.configure(text="STEP 2 OF 5 · PERSONALIZE")
+            self.title_lbl.configure(text="Tell us how you plan to use OptiKinesis")
+            self.next_btn.configure(text="Continue", state="normal")
+
+            prof_var = tk.StringVar(value=self.controller.settings.user_profile)
+            ctrl_var = tk.StringVar(value=self.controller.settings.control_style)
+            spd_var = tk.DoubleVar(value=self.controller.settings.pointer.sensitivity)
+
+            def _apply_prefs() -> None:
+                s = self.controller.settings
+                s.user_profile = prof_var.get()
+                s.control_style = ctrl_var.get()
+                s.pointer.sensitivity = float(spd_var.get())
+                if s.control_style == "Hover + Nod":
+                    s.dwell.enabled = True
+                    s.actions[Trigger.NOD] = PointerAction.LEFT_CLICK
+                elif s.control_style == "Nod Only":
+                    s.dwell.enabled = False
+                    s.actions[Trigger.NOD] = PointerAction.LEFT_CLICK
+                else:
+                    s.dwell.enabled = True
+                    s.actions[Trigger.NOD] = PointerAction.NONE
+                self.controller.save_settings()
+
+            p_card = tk.Frame(self.body_frame, bg=CARD_BG, padx=16, pady=12, highlightbackground=BORDER, highlightthickness=1)
+            p_card.pack(fill="x", pady=5)
+            tk.Label(p_card, text="1. What best describes your current stage / goal?", bg=CARD_BG, fg=FG, font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(0, 4))
+            for opt in (
+                "Productivity & Multitasking",
+                "Accessibility & Hands-Free Independence",
+                "Ergonomic / Strain-Free Work",
+                "Clinical, Lab, or Hands-Busy Work",
+            ):
+                tk.Radiobutton(
+                    p_card, text=opt, variable=prof_var, value=opt, bg=CARD_BG, fg=FG, selectcolor="#FFFFFF",
+                    activebackground=CARD_BG, font=("Segoe UI", 9), command=_apply_prefs,
+                ).pack(anchor="w")
+
+            c_card = tk.Frame(self.body_frame, bg=CARD_BG, padx=16, pady=12, highlightbackground=BORDER, highlightthickness=1)
+            c_card.pack(fill="x", pady=5)
+            tk.Label(c_card, text="2. How do you want to click?", bg=CARD_BG, fg=FG, font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(0, 4))
+            for val, label in (
+                ("Hover + Nod", "Smart Hover Click + Gentle Nod (Recommended)"),
+                ("Nod Only", "Gentle Nod Only (No Hover Click)"),
+                ("Hover Only", "Smart Hover Click Only (No Nod)"),
+            ):
+                tk.Radiobutton(
+                    c_card, text=label, variable=ctrl_var, value=val, bg=CARD_BG, fg=FG, selectcolor="#FFFFFF",
+                    activebackground=CARD_BG, font=("Segoe UI", 9), command=_apply_prefs,
+                ).pack(anchor="w")
+
+            s_card = tk.Frame(self.body_frame, bg=CARD_BG, padx=16, pady=12, highlightbackground=BORDER, highlightthickness=1)
+            s_card.pack(fill="x", pady=5)
+            tk.Label(s_card, text="3. Preferred pointer speed:", bg=CARD_BG, fg=FG, font=("Segoe UI", 10, "bold")).pack(anchor="w", pady=(0, 4))
+            spd_row = tk.Frame(s_card, bg=CARD_BG)
+            spd_row.pack(fill="x")
+            for val, label in ((0.7, "Gentle (0.7×)"), (1.0, "Balanced (1.0×)"), (1.5, "Fast (1.5×)")):
+                tk.Radiobutton(
+                    spd_row, text=label, variable=spd_var, value=val, bg=CARD_BG, fg=FG, selectcolor="#FFFFFF",
+                    activebackground=CARD_BG, font=("Segoe UI", 9), command=_apply_prefs,
+                ).pack(side="left", padx=(0, 18))
+
         elif step == "rules":
-            self.eyebrow.configure(text="STEP 2 OF 4 · RULES & CONTROLS")
+            self.eyebrow.configure(text="STEP 3 OF 5 · RULES & CONTROLS")
             self.title_lbl.configure(text="How to control your computer")
             self.next_btn.configure(text="Try It Now", state="normal")
 
@@ -237,7 +300,7 @@ class TourWindow:
                 tk.Label(r, text=right, bg=CARD_BG, fg=MUTED, font=("Segoe UI", 10)).pack(side="right")
 
         elif step == "tryit":
-            self.eyebrow.configure(text="STEP 3 OF 4 · LIVE TEST")
+            self.eyebrow.configure(text="STEP 4 OF 5 · LIVE TEST")
             self.title_lbl.configure(text="Try pointing & clicking once")
             self.next_btn.configure(text="Continue", state="normal")
 
@@ -262,20 +325,32 @@ class TourWindow:
             self.target_btn.pack(anchor="w")
 
         elif step == "done":
-            self.eyebrow.configure(text="STEP 4 OF 4 · ALL SET")
-            self.title_lbl.configure(text="OptiKinesis is ready")
-            self.next_btn.configure(text="Open Control Center", state="normal")
+            self.eyebrow.configure(text="STEP 5 OF 5 · ALL SET")
+            self.title_lbl.configure(text="OptiKinesis is configured for you")
+            self.next_btn.configure(text="Open Dashboard", state="normal")
+
+            s = self.controller.settings
+            summary = tk.Frame(self.body_frame, bg=CARD_BG, padx=18, pady=14, highlightbackground=BORDER, highlightthickness=1)
+            summary.pack(fill="x", pady=(4, 14))
+            for k, v in (
+                ("Your Profile", s.user_profile),
+                ("Click Style", s.control_style),
+                ("Pointer Speed", f"{s.pointer.sensitivity:.1f}×"),
+                ("Scroll Mode", "Tilt head left or right for 2 seconds"),
+            ):
+                row = tk.Frame(summary, bg=CARD_BG)
+                row.pack(fill="x", pady=3)
+                tk.Label(row, text=k, bg=CARD_BG, fg=MUTED, font=("Segoe UI", 10)).pack(side="left")
+                tk.Label(row, text=v, bg=CARD_BG, fg=FG, font=("Segoe UI", 10, "bold")).pack(side="right")
 
             tk.Label(
                 self.body_frame,
                 text=(
-                    "OptiKinesis stays visible in your Windows Taskbar and System Tray.\n\n"
-                    "• Use the Control Center to adjust sensitivity, gestures, or diagnostics\n"
-                    "• Press Ctrl+Alt+T anytime to pause or resume head tracking\n"
-                    "• Press Ctrl+Alt+C to recenter the cursor on your active display"
+                    "OptiKinesis stays visible in your Windows Taskbar and System Tray.\n"
+                    "• Press Ctrl+Alt+T anytime to pause/resume · Ctrl+Alt+C to recenter."
                 ),
-                bg=BG, fg=MUTED, font=("Segoe UI", 12), justify="left", wraplength=620,
-            ).pack(anchor="w", pady=8)
+                bg=BG, fg=MUTED, font=("Segoe UI", 11), justify="left", wraplength=620,
+            ).pack(anchor="w", pady=4)
 
     def _on_try_clicked(self) -> None:
         self.tried_it = True

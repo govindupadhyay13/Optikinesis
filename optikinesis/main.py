@@ -27,6 +27,17 @@ def _enable_dpi_awareness() -> None:
 def main() -> None:
     _enable_dpi_awareness()
 
+    # Prevent multiple instances from fighting over the same webcam
+    mutex = ctypes.windll.kernel32.CreateMutexW(None, False, "OptiKinesisSingleInstanceMutex")
+    if ctypes.windll.kernel32.GetLastError() == 183:  # ERROR_ALREADY_EXISTS
+        ctypes.windll.user32.MessageBoxW(
+            0,
+            "OptiKinesis is already running. Check your Windows Taskbar or System Tray.",
+            "OptiKinesis",
+            0x40,
+        )
+        return
+
     root = tk.Tk()
     root.title("OptiKinesis")
     apply_window_icon(root)

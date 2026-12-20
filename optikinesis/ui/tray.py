@@ -104,10 +104,16 @@ def _create_hicon(active: bool) -> int:
     sz = 32
     img = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    bg = (10, 132, 255, 255) if active else (110, 115, 125, 255)
-    d.rounded_rectangle((2, 2, sz - 3, sz - 3), radius=8, fill=bg)
-    # Cursor arrow glyph
-    d.polygon([(11, 8), (11, 23), (15, 19), (19, 25), (21, 24), (17, 18), (22, 18)], fill=(255, 255, 255, 255))
+    # Crisp white rounded-square background with subtle blue border
+    d.rounded_rectangle((1, 1, sz - 2, sz - 2), radius=8, fill=(255, 255, 255, 255), outline=(210, 226, 250, 255), width=1)
+    blue = (10, 102, 255, 255) if active else (130, 142, 160, 255)
+    # Eye/cursor emblem
+    d.arc((5, 7, 27, 23), start=195, end=345, fill=blue, width=2)
+    d.arc((5, 9, 27, 25), start=15, end=165, fill=blue, width=2)
+    d.ellipse((12, 12, 20, 20), fill=blue)
+    # Status dot
+    dot = (48, 209, 88, 255) if active else (160, 168, 180, 255)
+    d.ellipse((23, 23, 30, 30), fill=dot, outline=(255, 255, 255, 255), width=1)
 
     r, g, b, a = img.split()
     bgra = Image.merge("RGBA", (b, g, r, a)).tobytes()

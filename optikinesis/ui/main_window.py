@@ -5,6 +5,7 @@ from tkinter import ttk
 from typing import Callable
 
 from ..app import AppController, TrackingMode
+from .assets import apply_window_icon
 from ..core.actions import PointerAction, Trigger
 from ..services.bluetooth_audio import (
     is_launch_at_startup,
@@ -46,7 +47,8 @@ class MainWindow:
             return
 
         win = tk.Toplevel(self.root)
-        win.title("Optikinesis")
+        win.title("OptiKinesis")
+        apply_window_icon(win)
         win.geometry("860x600")
         win.minsize(760, 520)
         win.configure(bg=BG)

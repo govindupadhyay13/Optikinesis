@@ -179,6 +179,7 @@ class AppController:
         self._nod_calibration: Optional[list[float]] = None
         self._probed_anchor: int = -1
         self._anchor_clickable: Optional[bool] = None
+        self.permissions_granted: bool = self.settings.has_completed_onboarding
 
         self.on_state_change: Optional[Callable[[], None]] = None
         self.on_open_settings: Optional[Callable[[], None]] = None
@@ -215,7 +216,12 @@ class AppController:
         self._housekeeping_thread.start()
 
         self.refresh_devices_async()
-        self.set_tracking(True, announce=False)
+        # Do not hijack cursor control before first-run onboarding & permissions are granted.
+        if self.settings.has_completed_onboarding:
+            self.set_tracking(True, announce=False)
+        else:
+            self._publish_diagnostics()
+            self._notify_ui()
 
     def shutdown(self) -> None:
         self._stop_event.set()
@@ -327,6 +333,28 @@ class AppController:
             self._gestures.settings = self.settings.gestures
         self.save_settings()
 
+    def grant_onboarding_permissions(self) -> tuple[bool, str]:
+        """Verifies webcam access during onboarding before enabling cursor control."""
+        try:
+            import cv2
+
+            cap = cv2.VideoCapture(self.settings.camera_index, cv2.CAP_DSHOW)
+            if not cap.isOpened():
+                cap = cv2.VideoCapture(self.settings.camera_index)
+            ok = cap.isOpened()
+            if ok:
+                ok, _ = cap.read()
+            cap.release()
+            if not ok and self.settings.motion_source == "webcam":
+                return False, "No webcam frame received. Check camera privacy settings in Windows."
+        except Exception as e:
+            return False, f"Camera check failed: {e}"
+
+        self.permissions_granted = True
+        self._update_services()
+        self._notify_ui()
+        return True, "Webcam and input control granted."
+
     def complete_onboarding(self) -> None:
         self.settings.has_completed_onboarding = True
         self.save_settings()
@@ -344,9 +372,14 @@ class AppController:
         threading.Thread(target=_run, name="Optikinesis.BtScan", daemon=True).start()
 
     def _update_services(self) -> None:
-        want_motion = self.tracking_enabled or (
-            self.settings.has_completed_onboarding and self.settings.actions.head_gesture_can_toggle_tracking
-        ) or not self.settings.has_completed_onboarding
+        want_motion = (
+            self.tracking_enabled
+            or self.permissions_granted
+            or (
+                self.settings.has_completed_onboarding
+                and self.settings.actions.head_gesture_can_toggle_tracking
+            )
+        )
 
         src = self.settings.motion_source
         if want_motion:

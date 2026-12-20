@@ -27,7 +27,11 @@ from .core import (
     Vec2,
 )
 from .overlay import CursorOverlay, HUDController
-from .services.bluetooth_audio import BluetoothAudioDevice, list_paired_audio_devices
+from .services.bluetooth_audio import (
+    BluetoothAudioDevice,
+    is_windows_camera_allowed,
+    list_paired_audio_devices,
+)
 from .services.clickable_probe import ClickableProbe
 from .services.diagnostics import DiagnosticsSnapshot, log, system_summary
 from .services.event_synthesizer import (
@@ -334,14 +338,16 @@ class AppController:
         self.save_settings()
 
     def grant_onboarding_permissions(self) -> tuple[bool, str]:
-        """Grants permissions and starts head tracking once without open/close race."""
+        """Checks Windows camera privacy, grants permissions, and starts head tracking once."""
+        if not is_windows_camera_allowed():
+            return False, "Windows Camera Privacy is turned off for desktop apps. Enable it in Windows Settings."
         if not self.webcam.is_available and self.settings.motion_source == "webcam":
             return False, "Webcam dependencies are unavailable on this system."
         self.permissions_granted = True
         self._last_motion_error = None
         self._update_services()
         self._notify_ui()
-        return True, "Webcam and input control granted."
+        return True, "Starting camera — look at your screen..."
 
     def complete_onboarding(self) -> None:
         self.settings.has_completed_onboarding = True

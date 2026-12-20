@@ -66,6 +66,30 @@ def open_windows_bluetooth_settings() -> None:
         pass
 
 
+def open_windows_camera_privacy() -> None:
+    try:
+        subprocess.Popen(["cmd", "/c", "start", "ms-settings:privacy-webcam"], shell=False)
+    except Exception:
+        pass
+
+
+def is_windows_camera_allowed() -> bool:
+    """Checks Windows Camera Privacy ConsentStore for desktop (NonPackaged) apps."""
+    paths = [
+        r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\webcam",
+        r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\webcam\NonPackaged",
+    ]
+    for p in paths:
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, p, 0, winreg.KEY_READ) as key:
+                val, _ = winreg.QueryValueEx(key, "Value")
+                if str(val).lower() == "deny":
+                    return False
+        except OSError:
+            continue
+    return True
+
+
 _RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 _APP_NAME = "Optikinesis"
 

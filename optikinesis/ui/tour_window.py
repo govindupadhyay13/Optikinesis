@@ -7,6 +7,7 @@ from PIL import Image, ImageTk
 
 from ..app import AppController
 from ..core.actions import PointerAction, Trigger
+from ..services.bluetooth_audio import open_windows_camera_privacy
 from .assets import apply_window_icon, asset_path
 
 BG = "#FFFFFF"
@@ -133,6 +134,13 @@ class TourWindow:
         self._perm_status = msg
         self._render()
 
+    def _switch_camera(self, idx: int) -> None:
+        self.controller.settings.camera_index = idx
+        self.controller.save_settings()
+        if self._perm_ok:
+            self.controller.grant_onboarding_permissions()
+        self._render()
+
     def _render(self) -> None:
         step = self.STEPS[self.step_idx]
         for w in self.body_frame.winfo_children():
@@ -193,10 +201,10 @@ class TourWindow:
 
             btn_row = tk.Frame(self.body_frame, bg=BG)
             btn_row.pack(fill="x", pady=(18, 8))
-            tk.Button(
+            self._perm_btn = tk.Button(
                 btn_row,
-                text="Granted & Camera Ready" if self._perm_ok else "Allow Webcam & Input Access",
-                bg=GOOD if self._perm_ok else ACCENT,
+                text="Camera Ready" if self.controller.motion_streaming else ("Starting Camera..." if self._perm_ok else "Allow Webcam & Input Access"),
+                bg=GOOD if self.controller.motion_streaming else ACCENT,
                 fg="white",
                 bd=0,
                 padx=20,
@@ -204,18 +212,49 @@ class TourWindow:
                 font=("Segoe UI", 11, "bold"),
                 cursor="hand2",
                 command=self._grant_permissions,
-            ).pack(side="left")
+            )
+            self._perm_btn.pack(side="left")
 
-            if self._perm_status:
-                tk.Label(
-                    self.body_frame,
-                    text=self._perm_status,
-                    bg=BG,
-                    fg=GOOD if self._perm_ok else WARN,
-                    font=("Segoe UI", 10, "bold"),
-                    wraplength=620,
-                    justify="left",
-                ).pack(anchor="w", pady=(6, 0))
+            tk.Button(
+                btn_row,
+                text="Open Camera Privacy Settings",
+                bg=STAGE_BG,
+                fg=FG,
+                bd=0,
+                padx=14,
+                pady=11,
+                font=("Segoe UI", 10, "bold"),
+                cursor="hand2",
+                command=open_windows_camera_privacy,
+            ).pack(side="left", padx=(12, 0))
+
+            cam_row = tk.Frame(self.body_frame, bg=BG)
+            cam_row.pack(fill="x", pady=(6, 0))
+            tk.Label(cam_row, text="Camera:", bg=BG, fg=MUTED, font=("Segoe UI", 9)).pack(side="left")
+            for idx in (0, 1, 2):
+                tk.Button(
+                    cam_row,
+                    text=f"Cam {idx}",
+                    bg=ACCENT if self.controller.settings.camera_index == idx else STAGE_BG,
+                    fg="white" if self.controller.settings.camera_index == idx else FG,
+                    bd=0,
+                    padx=10,
+                    pady=4,
+                    font=("Segoe UI", 9, "bold"),
+                    cursor="hand2",
+                    command=lambda i=idx: self._switch_camera(i),
+                ).pack(side="left", padx=(8, 0))
+
+            self._perm_lbl = tk.Label(
+                self.body_frame,
+                text=self._perm_status,
+                bg=BG,
+                fg=GOOD if self.controller.motion_streaming else WARN,
+                font=("Segoe UI", 10, "bold"),
+                wraplength=620,
+                justify="left",
+            )
+            self._perm_lbl.pack(anchor="w", pady=(8, 0))
 
         elif step == "preferences":
             self.eyebrow.configure(text="STEP 2 OF 5 · PERSONALIZE")
@@ -366,6 +405,17 @@ class TourWindow:
             self._last_trigger_ts = ev.timestamp
             if self.STEPS[self.step_idx] == "tryit" and ev.trigger in (Trigger.NOD, Trigger.DWELL):
                 self._on_try_clicked()
+
+        if self.STEPS[self.step_idx] == "permissions" and hasattr(self, "_perm_lbl") and self._perm_lbl.winfo_exists():
+            err = self.controller.diagnostics.last_motion_error
+            if err:
+                self._perm_lbl.configure(text=f"Camera error: {err}", fg=WARN)
+            elif self.controller.motion_streaming:
+                self._perm_lbl.configure(text="Camera active & tracking your head! Click Continue.", fg=GOOD)
+                if hasattr(self, "_perm_btn") and self._perm_btn.winfo_exists():
+                    self._perm_btn.configure(text="Camera Ready", bg=GOOD)
+            elif self.controller.webcam.camera_opened:
+                self._perm_lbl.configure(text="Camera opened — detecting your head...", fg=ACCENT)
 
         self.stage.delete("all")
         w = max(380, self.stage.winfo_width())

@@ -110,6 +110,8 @@ class WebcamHeadTracker:
         self.on_error: Optional[Callable[[str], None]] = None
         self.on_status: Optional[Callable[[bool], None]] = None
         self.is_running: bool = False
+        self.camera_opened: bool = False
+        self.face_detected: bool = False
         self.is_available: bool = self._check_available()
         self._thread: Optional[threading.Thread] = None
 
@@ -168,6 +170,7 @@ class WebcamHeadTracker:
                         time.sleep(0.05)
                     if got_frame:
                         cap = c
+                        self.camera_opened = True
                         log.info("Webcam %s opened (backend=%s, attempt=%s)", self.camera_index, backend, attempt + 1)
                         break
                 c.release()
@@ -209,31 +212,34 @@ class WebcamHeadTracker:
         prev_gray = None
         prev_pts = None
         face_detected = False
-        frames_since_seed = 0
+        missed_face_frames = 0
         yaw = 0.0
         pitch = 0.0
         roll = 0.0
 
-        def _seed_features(gray_img):
+        def _seed_features(gray_img, allow_center_fallback: bool = False):
             h, w = gray_img.shape[:2]
             eq = cv2.equalizeHist(gray_img)
             faces = cascade.detectMultiScale(
-                eq, scaleFactor=1.15, minNeighbors=3, minSize=(60, 60)
+                eq, scaleFactor=1.15, minNeighbors=3, minSize=(50, 50)
             )
-            if len(faces) == 0:
-                return None
-            # Pick largest face
-            fx, fy, fw, fh = max(faces, key=lambda r: r[2] * r[3])
             mask = np.zeros_like(gray_img)
-            rx1 = max(0, int(fx + fw * 0.20))
-            ry1 = max(0, int(fy + fh * 0.18))
-            rx2 = min(w, int(fx + fw * 0.80))
-            ry2 = min(h, int(fy + fh * 0.82))
+            if len(faces) > 0:
+                fx, fy, fw, fh = max(faces, key=lambda r: r[2] * r[3])
+                rx1 = max(0, int(fx + fw * 0.20))
+                ry1 = max(0, int(fy + fh * 0.18))
+                rx2 = min(w, int(fx + fw * 0.80))
+                ry2 = min(h, int(fy + fh * 0.82))
+            elif allow_center_fallback:
+                rx1, ry1 = int(w * 0.28), int(h * 0.20)
+                rx2, ry2 = int(w * 0.72), int(h * 0.80)
+            else:
+                return None, False
             mask[ry1:ry2, rx1:rx2] = 255
             pts = cv2.goodFeaturesToTrack(
                 gray_img, maxCorners=40, qualityLevel=0.02, minDistance=7, mask=mask
             )
-            return pts
+            return pts, (len(faces) > 0)
 
         try:
             while self.is_running:
@@ -247,10 +253,12 @@ class WebcamHeadTracker:
                     h, w = gray.shape[:2]
 
                     if prev_gray is None or prev_pts is None or len(prev_pts) < 10:
-                        pts = _seed_features(gray)
+                        missed_face_frames += 1
+                        pts, found_face = _seed_features(gray, allow_center_fallback=(missed_face_frames >= 20))
                         if pts is None or len(pts) < 6:
                             if face_detected:
                                 face_detected = False
+                                self.face_detected = False
                                 if self.on_status:
                                     self.on_status(False)
                             prev_gray = gray
@@ -258,9 +266,11 @@ class WebcamHeadTracker:
                             continue
                         prev_gray = gray
                         prev_pts = pts
-                        frames_since_seed = 0
+                        if found_face:
+                            missed_face_frames = 0
                         if not face_detected:
                             face_detected = True
+                            self.face_detected = True
                             if self.on_status:
                                 self.on_status(True)
                         continue
@@ -299,7 +309,6 @@ class WebcamHeadTracker:
 
                     prev_gray = gray
                     prev_pts = good_new.reshape(-1, 1, 2)
-                    frames_since_seed += 1
 
                     sample = MotionSample(
                         timestamp=time.perf_counter(),
@@ -315,4 +324,6 @@ class WebcamHeadTracker:
                     prev_pts = None
                     time.sleep(0.05)
         finally:
+            self.camera_opened = False
+            self.face_detected = False
             cap.release()

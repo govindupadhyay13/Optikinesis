@@ -22,6 +22,7 @@ from .core import (
     PointerAction,
     PointerMapper,
     PointerSmoother,
+    ScrollMapper,
     Trigger,
     Vec2,
 )
@@ -167,6 +168,8 @@ class AppController:
         self._last_posted: list[tuple[float, float]] = []
         self._last_frame_delta: float = 0.0
         self._scroll_remainder = Vec2(0.0, 0.0)
+        self._latest_pitch_deg: Optional[float] = None
+        self._scroll_anchor_pitch: Optional[float] = None
         self._last_sample_time: float = 0.0
         self._last_live_publish: float = 0.0
         self._sample_count: int = 0
@@ -275,6 +278,7 @@ class AppController:
                 self._end_drag(pos[0], pos[1])
             self.mode = new_mode
             self._scroll_remainder = Vec2(0.0, 0.0)
+            self._scroll_anchor_pitch = self._latest_pitch_deg if new_mode == TrackingMode.SCROLL else None
             self._smoother.reset()
             self._dwell.reset()
             self.cursor_overlay.hide()
@@ -402,6 +406,7 @@ class AppController:
                 return
 
             roll_deg = AngleMath.degrees(sample.roll)
+            self._latest_pitch_deg = AngleMath.degrees(sample.pitch)
             if self.tracking_enabled:
                 vel = PointerMapper.cursor_velocity(rates, self.settings.pointer)
                 self._smoother.set_target(vel, host_now)
@@ -453,13 +458,23 @@ class AppController:
                 else:
                     self._last_frame_delta = 0.0
             else:
-                self._scroll_remainder = self._scroll_remainder + delta * (0.6 * self.settings.pointer.scroll_speed)
-                sx = int(self._scroll_remainder.x)
-                sy = int(self._scroll_remainder.y)
-                if sx != 0 or sy != 0:
-                    self._scroll_remainder = self._scroll_remainder - Vec2(float(sx), float(sy))
-                    sign = 1 if self.settings.pointer.invert_scroll else -1
-                    self.synth.scroll(vertical=sy * sign, horizontal=sx * sign)
+                if self._scroll_anchor_pitch is None and self._latest_pitch_deg is not None:
+                    self._scroll_anchor_pitch = self._latest_pitch_deg
+                if (
+                    self.motion_streaming
+                    and self._latest_pitch_deg is not None
+                    and self._scroll_anchor_pitch is not None
+                ):
+                    v_scroll = ScrollMapper.vertical_speed(
+                        self._latest_pitch_deg,
+                        self._scroll_anchor_pitch,
+                        self.settings.pointer,
+                    )
+                    self._scroll_remainder = Vec2(0.0, self._scroll_remainder.y + v_scroll * dt)
+                    sy = int(self._scroll_remainder.y)
+                    if sy != 0:
+                        self._scroll_remainder = Vec2(0.0, self._scroll_remainder.y - float(sy))
+                        self.synth.scroll(vertical=sy, horizontal=0)
 
             self._history.append(Vec2(px, py), now)
 

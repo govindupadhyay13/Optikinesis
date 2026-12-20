@@ -4,7 +4,7 @@ from .actions import ActionMap, PointerAction, Trigger
 from .gestures import DwellDetector, DwellUpdate, GestureDetector, GestureEvent, HeadGesture
 from .math_utils import AngleMath, Vec2
 from .motion import AngularRates, MotionDifferentiator, MotionSample
-from .pointer import CursorHistory, PointerMapper, PointerSmoother
+from .pointer import CursorHistory, PointerMapper, PointerSmoother, ScrollMapper
 from .settings import AppSettings, DwellSettings, GestureSettings, PointerSettings
 
 __all__ = [
@@ -26,6 +26,7 @@ __all__ = [
     "PointerMapper",
     "PointerSettings",
     "PointerSmoother",
+    "ScrollMapper",
     "Trigger",
     "Vec2",
 ]

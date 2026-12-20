@@ -10,6 +10,7 @@ from optikinesis.core import (
     PointerMapper,
     PointerSettings,
     PointerSmoother,
+    ScrollMapper,
     Vec2,
 )
 
@@ -98,3 +99,20 @@ def test_cursor_history_lookup():
     assert h.position(at=3.5).x == 3.0
     assert h.position(at=100.0).x == 5.0
     assert h.position(at=-1.0).x == 2.0
+
+
+def test_scroll_mapper_anchor_and_deadzone():
+    s = PointerSettings()
+    anchor = 5.0
+    # Inside deadzone -> stays still (0) when returning to natural position
+    assert ScrollMapper.vertical_speed(5.0, anchor, s) == 0.0
+    assert ScrollMapper.vertical_speed(7.5, anchor, s) == 0.0
+    assert ScrollMapper.vertical_speed(2.0, anchor, s) == 0.0
+
+    # Looking down (< anchor - deadzone) -> negative wheel delta (scrolls down)
+    assert ScrollMapper.vertical_speed(-3.0, anchor, s) < 0.0
+    # Looking up (> anchor + deadzone) -> positive wheel delta (scrolls up)
+    assert ScrollMapper.vertical_speed(13.0, anchor, s) > 0.0
+
+    s.invert_scroll = True
+    assert ScrollMapper.vertical_speed(-3.0, anchor, s) > 0.0

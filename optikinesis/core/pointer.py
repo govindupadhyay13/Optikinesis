@@ -3,9 +3,30 @@ from __future__ import annotations
 from collections import deque
 from typing import Optional
 
-from .math_utils import Vec2
+from .math_utils import AngleMath, Vec2
 from .motion import AngularRates
 from .settings import PointerSettings
+
+
+class ScrollMapper:
+    """Reference-point (joystick) vertical scroll relative to the neutral anchor pitch."""
+
+    DEADZONE_DEGREES: float = 3.5
+    UNITS_PER_DEGREE_SEC: float = 22.0
+
+    @staticmethod
+    def vertical_speed(pitch_deg: float, anchor_pitch_deg: float, settings: PointerSettings) -> float:
+        offset = AngleMath.wrapped_delta_degrees(pitch_deg, anchor_pitch_deg)
+        magnitude = abs(offset)
+        if magnitude <= ScrollMapper.DEADZONE_DEGREES:
+            return 0.0
+        effective = magnitude - ScrollMapper.DEADZONE_DEGREES
+        speed = effective * ScrollMapper.UNITS_PER_DEGREE_SEC * settings.scroll_speed
+        # Looking up (+offset) -> scroll up (+); looking down (-offset) -> scroll down (-).
+        direction = 1.0 if offset > 0 else -1.0
+        if settings.invert_scroll:
+            direction = -direction
+        return direction * speed
 
 
 class PointerMapper:

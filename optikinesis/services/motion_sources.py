@@ -102,10 +102,7 @@ class UdpMotionReceiver:
 
 
 class WebcamHeadTracker:
-    """Estimates 3D head yaw, pitch, roll at camera FPS using OpenCV + MediaPipe FaceMesh."""
-
-    # 3D generic head model points (mm) for solvePnP
-    _MODEL_POINTS_IDX = (1, 152, 33, 263, 61, 291)
+    """Estimates head yaw, pitch, roll at camera FPS using OpenCV Haar + Optical Flow."""
 
     def __init__(self, camera_index: int = 0) -> None:
         self.camera_index = camera_index
@@ -120,8 +117,8 @@ class WebcamHeadTracker:
     def _check_available() -> bool:
         try:
             import cv2  # noqa: F401
-            import mediapipe as mp  # noqa: F401
-            return hasattr(mp, "solutions")
+            import numpy as np  # noqa: F401
+            return True
         except Exception:
             return False
 
@@ -143,7 +140,6 @@ class WebcamHeadTracker:
     def _run(self) -> None:
         try:
             import cv2
-            import mediapipe as mp
             import numpy as np
         except Exception as e:
             self.is_running = False
@@ -164,26 +160,42 @@ class WebcamHeadTracker:
         cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
         cap.set(cv2.CAP_PROP_FPS, 60)
 
-        face_mesh = mp.solutions.face_mesh.FaceMesh(
-            max_num_faces=1,
-            refine_landmarks=False,
-            min_detection_confidence=0.5,
-            min_tracking_confidence=0.5,
+        cascade = cv2.CascadeClassifier(
+            cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+        )
+        lk_params = dict(
+            winSize=(19, 19),
+            maxLevel=3,
+            criteria=(cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 20, 0.03),
         )
 
-        model_points = np.array(
-            [
-                (0.0, 0.0, 0.0),          # Nose tip (1)
-                (0.0, -330.0, -65.0),     # Chin (152)
-                (-225.0, 170.0, -135.0),  # Left eye outer (33)
-                (225.0, 170.0, -135.0),   # Right eye outer (263)
-                (-150.0, -150.0, -125.0), # Left mouth (61)
-                (150.0, -150.0, -125.0),  # Right mouth (291)
-            ],
-            dtype=np.float64,
-        )
-        dist_coeffs = np.zeros((4, 1), dtype=np.float64)
+        prev_gray = None
+        prev_pts = None
         face_detected = False
+        frames_since_seed = 0
+        yaw = 0.0
+        pitch = 0.0
+        roll = 0.0
+
+        def _seed_features(gray_img):
+            h, w = gray_img.shape[:2]
+            faces = cascade.detectMultiScale(
+                gray_img, scaleFactor=1.18, minNeighbors=5, minSize=(80, 80)
+            )
+            if len(faces) == 0:
+                return None
+            # Pick largest face
+            fx, fy, fw, fh = max(faces, key=lambda r: r[2] * r[3])
+            mask = np.zeros_like(gray_img)
+            rx1 = max(0, int(fx + fw * 0.20))
+            ry1 = max(0, int(fy + fh * 0.18))
+            rx2 = min(w, int(fx + fw * 0.80))
+            ry2 = min(h, int(fy + fh * 0.82))
+            mask[ry1:ry2, rx1:rx2] = 255
+            pts = cv2.goodFeaturesToTrack(
+                gray_img, maxCorners=40, qualityLevel=0.02, minDistance=7, mask=mask
+            )
+            return pts
 
         try:
             while self.is_running:
@@ -192,57 +204,71 @@ class WebcamHeadTracker:
                     time.sleep(0.01)
                     continue
 
-                h, w = frame.shape[:2]
-                rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-                res = face_mesh.process(rgb)
-                if not res.multi_face_landmarks:
-                    if face_detected:
-                        face_detected = False
+                gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+                h, w = gray.shape[:2]
+
+                if prev_gray is None or prev_pts is None or len(prev_pts) < 10 or frames_since_seed >= 150:
+                    pts = _seed_features(gray)
+                    if pts is None or len(pts) < 6:
+                        if face_detected:
+                            face_detected = False
+                            if self.on_status:
+                                self.on_status(False)
+                        prev_gray = gray
+                        prev_pts = None
+                        continue
+                    prev_gray = gray
+                    prev_pts = pts
+                    frames_since_seed = 0
+                    if not face_detected:
+                        face_detected = True
                         if self.on_status:
-                            self.on_status(False)
+                            self.on_status(True)
                     continue
 
-                if not face_detected:
-                    face_detected = True
-                    if self.on_status:
-                        self.on_status(True)
-
-                lm = res.multi_face_landmarks[0].landmark
-                image_points = np.array(
-                    [(lm[idx].x * w, lm[idx].y * h) for idx in self._MODEL_POINTS_IDX],
-                    dtype=np.float64,
+                next_pts, status, _err = cv2.calcOpticalFlowPyrLK(
+                    prev_gray, gray, prev_pts, None, **lk_params
                 )
-
-                focal = float(w)
-                cam_matrix = np.array(
-                    [[focal, 0.0, w / 2.0], [0.0, focal, h / 2.0], [0.0, 0.0, 1.0]],
-                    dtype=np.float64,
-                )
-                success, rvec, _tvec = cv2.solvePnP(
-                    model_points, image_points, cam_matrix, dist_coeffs, flags=cv2.SOLVEPNP_ITERATIVE
-                )
-                if not success:
+                if next_pts is None or status is None:
+                    prev_pts = None
                     continue
 
-                rmat, _ = cv2.Rodrigues(rvec)
-                angles, *_ = cv2.RQDecomp3x3(rmat)
-                # RQDecomp3x3 returns (pitch, yaw, roll) in degrees.
-                # Adjust signs so:
-                #   Turn head left -> +yaw (cursor moves left)
-                #   Look up        -> +pitch (cursor moves up)
-                #   Tilt head right-> +roll
-                pitch_deg = float(angles[0])
-                yaw_deg = float(angles[1])
-                roll_deg = float(angles[2])
+                good_mask = status.reshape(-1) == 1
+                good_new = next_pts[good_mask].reshape(-1, 2)
+                good_old = prev_pts[good_mask].reshape(-1, 2)
+
+                if len(good_new) < 6:
+                    prev_pts = None
+                    continue
+
+                deltas = good_new - good_old
+                dx = float(np.median(deltas[:, 0]))
+                dy = float(np.median(deltas[:, 1]))
+
+                # Estimate in-plane roll change if enough points
+                d_roll = 0.0
+                if len(good_new) >= 8:
+                    mat, _ = cv2.estimateAffinePartial2D(good_old, good_new, method=cv2.LMEDS)
+                    if mat is not None:
+                        d_roll = math.atan2(float(mat[1, 0]), float(mat[0, 0]))
+
+                # Convert pixel displacement to head angular displacement (radians)
+                eff_focal = float(w) * 0.45
+                yaw = math.atan2(math.sin(yaw + dx / eff_focal), math.cos(yaw + dx / eff_focal))
+                pitch = math.atan2(math.sin(pitch - dy / eff_focal), math.cos(pitch - dy / eff_focal))
+                roll = math.atan2(math.sin(roll + d_roll), math.cos(roll + d_roll))
+
+                prev_gray = gray
+                prev_pts = good_new.reshape(-1, 1, 2)
+                frames_since_seed += 1
 
                 sample = MotionSample(
                     timestamp=time.perf_counter(),
-                    yaw=AngleMath.radians(yaw_deg),
-                    pitch=AngleMath.radians(pitch_deg),
-                    roll=AngleMath.radians(roll_deg),
+                    yaw=yaw,
+                    pitch=pitch,
+                    roll=roll,
                 )
                 if self.on_sample is not None:
                     self.on_sample(sample)
         finally:
-            face_mesh.close()
             cap.release()

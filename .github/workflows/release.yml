@@ -22,7 +22,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt pyinstaller
       - name: Run tests
-        run: pytest -v
+        run: python -m pytest -v
       - name: Build OptiKinesis.exe
         run: |
           pyinstaller --noconfirm --windowed --onefile --name OptiKinesis --icon docs/assets/icon.ico --collect-data cv2 --hidden-import comtypes run_optikinesis.py
@@ -41,10 +41,13 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
       - name: Build macOS app
         run: |
           cd Optikinesis.mac
-          make app
+          ARCHS=arm64 SIGN_IDENTITY=- scripts/build-app.sh
           mkdir -p ../dist_mac
           cp -R build/*.app ../dist_mac/OptiKinesis.app
           cd ../dist_mac

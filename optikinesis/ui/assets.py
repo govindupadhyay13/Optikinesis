@@ -27,3 +27,14 @@ def apply_window_icon(win: tk.Toplevel | tk.Tk) -> None:
             win.iconbitmap(default=str(ico))
         except Exception:
             pass
+    png = asset_path("icon.png")
+    if png is not None:
+        try:
+            from PIL import Image, ImageTk
+
+            img = Image.open(png).convert("RGBA").resize((64, 64), Image.Resampling.LANCZOS)
+            photo = ImageTk.PhotoImage(img)
+            win._optikinesis_icon_ref = photo  # prevent GC
+            win.iconphoto(True, photo)
+        except Exception:
+            pass

@@ -228,76 +228,82 @@ class WebcamHeadTracker:
 
         try:
             while self.is_running:
-                ok, frame = cap.read()
-                if not ok:
-                    time.sleep(0.01)
-                    continue
+                try:
+                    ok, frame = cap.read()
+                    if not ok:
+                        time.sleep(0.01)
+                        continue
 
-                gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-                h, w = gray.shape[:2]
+                    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+                    h, w = gray.shape[:2]
 
-                if prev_gray is None or prev_pts is None or len(prev_pts) < 10:
-                    pts = _seed_features(gray)
-                    if pts is None or len(pts) < 6:
-                        if face_detected:
-                            face_detected = False
-                            if self.on_status:
-                                self.on_status(False)
+                    if prev_gray is None or prev_pts is None or len(prev_pts) < 10:
+                        pts = _seed_features(gray)
+                        if pts is None or len(pts) < 6:
+                            if face_detected:
+                                face_detected = False
+                                if self.on_status:
+                                    self.on_status(False)
+                            prev_gray = gray
+                            prev_pts = None
+                            continue
                         prev_gray = gray
+                        prev_pts = pts
+                        frames_since_seed = 0
+                        if not face_detected:
+                            face_detected = True
+                            if self.on_status:
+                                self.on_status(True)
+                        continue
+
+                    next_pts, status, _err = cv2.calcOpticalFlowPyrLK(
+                        prev_gray, gray, prev_pts, None, **lk_params
+                    )
+                    if next_pts is None or status is None:
                         prev_pts = None
                         continue
+
+                    good_mask = status.reshape(-1) == 1
+                    good_new = next_pts[good_mask].reshape(-1, 2)
+                    good_old = prev_pts[good_mask].reshape(-1, 2)
+
+                    if len(good_new) < 6:
+                        prev_pts = None
+                        continue
+
+                    deltas = good_new - good_old
+                    dx = float(np.median(deltas[:, 0]))
+                    dy = float(np.median(deltas[:, 1]))
+
+                    # Estimate in-plane roll change if enough points
+                    d_roll = 0.0
+                    if len(good_new) >= 8:
+                        mat, _ = cv2.estimateAffinePartial2D(good_old, good_new, method=cv2.LMEDS)
+                        if mat is not None:
+                            d_roll = math.atan2(float(mat[1, 0]), float(mat[0, 0]))
+
+                    # Convert pixel displacement to head angular displacement (radians)
+                    eff_focal = float(w) * 0.45
+                    yaw = math.atan2(math.sin(yaw + dx / eff_focal), math.cos(yaw + dx / eff_focal))
+                    pitch = math.atan2(math.sin(pitch - dy / eff_focal), math.cos(pitch - dy / eff_focal))
+                    roll = math.atan2(math.sin(roll + d_roll), math.cos(roll + d_roll))
+
                     prev_gray = gray
-                    prev_pts = pts
-                    frames_since_seed = 0
-                    if not face_detected:
-                        face_detected = True
-                        if self.on_status:
-                            self.on_status(True)
-                    continue
+                    prev_pts = good_new.reshape(-1, 1, 2)
+                    frames_since_seed += 1
 
-                next_pts, status, _err = cv2.calcOpticalFlowPyrLK(
-                    prev_gray, gray, prev_pts, None, **lk_params
-                )
-                if next_pts is None or status is None:
+                    sample = MotionSample(
+                        timestamp=time.perf_counter(),
+                        yaw=yaw,
+                        pitch=pitch,
+                        roll=roll,
+                    )
+                    if self.on_sample is not None:
+                        self.on_sample(sample)
+                except Exception as exc:
+                    if self.on_error:
+                        self.on_error(f"Webcam frame error: {exc}")
                     prev_pts = None
-                    continue
-
-                good_mask = status.reshape(-1) == 1
-                good_new = next_pts[good_mask].reshape(-1, 2)
-                good_old = prev_pts[good_mask].reshape(-1, 2)
-
-                if len(good_new) < 6:
-                    prev_pts = None
-                    continue
-
-                deltas = good_new - good_old
-                dx = float(np.median(deltas[:, 0]))
-                dy = float(np.median(deltas[:, 1]))
-
-                # Estimate in-plane roll change if enough points
-                d_roll = 0.0
-                if len(good_new) >= 8:
-                    mat, _ = cv2.estimateAffinePartial2D(good_old, good_new, method=cv2.LMEDS)
-                    if mat is not None:
-                        d_roll = math.atan2(float(mat[1, 0]), float(mat[0, 0]))
-
-                # Convert pixel displacement to head angular displacement (radians)
-                eff_focal = float(w) * 0.45
-                yaw = math.atan2(math.sin(yaw + dx / eff_focal), math.cos(yaw + dx / eff_focal))
-                pitch = math.atan2(math.sin(pitch - dy / eff_focal), math.cos(pitch - dy / eff_focal))
-                roll = math.atan2(math.sin(roll + d_roll), math.cos(roll + d_roll))
-
-                prev_gray = gray
-                prev_pts = good_new.reshape(-1, 1, 2)
-                frames_since_seed += 1
-
-                sample = MotionSample(
-                    timestamp=time.perf_counter(),
-                    yaw=yaw,
-                    pitch=pitch,
-                    roll=roll,
-                )
-                if self.on_sample is not None:
-                    self.on_sample(sample)
+                    time.sleep(0.05)
         finally:
             cap.release()

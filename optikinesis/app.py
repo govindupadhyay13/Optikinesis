@@ -334,24 +334,11 @@ class AppController:
         self.save_settings()
 
     def grant_onboarding_permissions(self) -> tuple[bool, str]:
-        """Verifies webcam access during onboarding before enabling cursor control."""
-        try:
-            import cv2
-
-            cap = cv2.VideoCapture(self.settings.camera_index, cv2.CAP_DSHOW)
-            if not cap.isOpened():
-                cap = cv2.VideoCapture(self.settings.camera_index)
-            ok = cap.isOpened()
-            if ok:
-                ok, _ = cap.read()
-            cap.release()
-            time.sleep(0.15)
-            if not ok and self.settings.motion_source == "webcam":
-                return False, "No webcam frame received. Check camera privacy settings in Windows."
-        except Exception as e:
-            return False, f"Camera check failed: {e}"
-
+        """Grants permissions and starts head tracking once without open/close race."""
+        if not self.webcam.is_available and self.settings.motion_source == "webcam":
+            return False, "Webcam dependencies are unavailable on this system."
         self.permissions_granted = True
+        self._last_motion_error = None
         self._update_services()
         self._notify_ui()
         return True, "Webcam and input control granted."

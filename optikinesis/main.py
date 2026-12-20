@@ -26,6 +26,10 @@ def _enable_dpi_awareness() -> None:
 
 def main() -> None:
     _enable_dpi_awareness()
+    try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("OptiKinesis.Desktop.App.1")
+    except Exception:
+        pass
 
     # Prevent multiple instances from fighting over the same webcam
     mutex = ctypes.windll.kernel32.CreateMutexW(None, False, "OptiKinesisSingleInstanceMutex")

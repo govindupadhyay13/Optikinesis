@@ -62,20 +62,20 @@ class TourWindow:
         self.stage.pack(side="left", fill="y")
         tk.Frame(self.root, bg=BORDER, width=1).pack(side="left", fill="y")
 
-        right = tk.Frame(self.root, bg=BG, padx=56, pady=42)
+        right = tk.Frame(self.root, bg=BG, padx=36, pady=22)
         right.pack(side="right", fill="both", expand=True)
 
         self.eyebrow = tk.Label(right, text="", bg=BG, fg=ACCENT, font=("Segoe UI", 10, "bold"))
         self.eyebrow.pack(anchor="w")
         self.title_lbl = tk.Label(
-            right, text="", bg=BG, fg=FG, font=("Segoe UI", 26, "bold"), wraplength=680, justify="left"
+            right, text="", bg=BG, fg=FG, font=("Segoe UI", 22, "bold"), wraplength=680, justify="left"
         )
-        self.title_lbl.pack(anchor="w", pady=(8, 18))
+        self.title_lbl.pack(anchor="w", pady=(6, 12))
         self.body_frame = tk.Frame(right, bg=BG)
         self.body_frame.pack(fill="both", expand=True)
 
         footer = tk.Frame(right, bg=BG)
-        footer.pack(fill="x", pady=(20, 0))
+        footer.pack(fill="x", pady=(12, 0))
         self.back_btn = tk.Button(
             footer, text="Back", bg=BG, fg=MUTED, bd=0, font=("Segoe UI", 11), cursor="hand2",
             command=lambda: self._go(-1),

@@ -254,7 +254,7 @@ class WebcamHeadTracker:
 
                     if prev_gray is None or prev_pts is None or len(prev_pts) < 10:
                         missed_face_frames += 1
-                        pts, found_face = _seed_features(gray, allow_center_fallback=(missed_face_frames >= 20))
+                        pts, found_face = _seed_features(gray, allow_center_fallback=(missed_face_frames >= 3))
                         if pts is None or len(pts) < 6:
                             if face_detected:
                                 face_detected = False

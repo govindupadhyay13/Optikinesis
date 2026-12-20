@@ -421,13 +421,25 @@ class TourWindow:
         w = max(380, self.stage.winfo_width())
         h = max(560, self.stage.winfo_height())
         cx, cy = w // 2, h // 2 - 20
+
+        # Show live camera preview thumbnail when camera is open
+        preview = self.controller.webcam.latest_preview_rgb
+        if preview is not None:
+            try:
+                p_img = Image.fromarray(preview)
+                self._cam_preview_photo = ImageTk.PhotoImage(p_img)
+                self.stage.create_image(cx, 110, image=self._cam_preview_photo)
+            except Exception:
+                pass
+
         lr = self.controller.live
         dx = max(-60.0, min(60.0, -lr.yaw * 1.5)) if lr.has_data else 0.0
         dy = max(-60.0, min(60.0, -lr.pitch * 1.5)) if lr.has_data else 0.0
 
-        self.stage.create_oval(cx - 95, cy - 95, cx + 95, cy + 95, outline=BORDER, width=2, fill="#FFFFFF")
-        self.stage.create_oval(cx - 4, cy - 4, cx + 4, cy + 4, fill="#CBD5E1", outline="")
-        ox, oy = cx + dx, cy + dy
+        cy_orb = cy + 60 if preview is not None else cy
+        self.stage.create_oval(cx - 95, cy_orb - 95, cx + 95, cy_orb + 95, outline=BORDER, width=2, fill="#FFFFFF")
+        self.stage.create_oval(cx - 4, cy_orb - 4, cx + 4, cy_orb + 4, fill="#CBD5E1", outline="")
+        ox, oy = cx + dx, cy_orb + dy
         color = ACCENT if lr.has_data else "#94A3B8"
         self.stage.create_oval(ox - 24, oy - 24, ox + 24, oy + 24, fill=color, outline="")
 
@@ -437,6 +449,6 @@ class TourWindow:
             status = "Head motion live"
         else:
             status = "Detecting head..."
-        self.stage.create_text(cx, cy + 135, text=status, fill=MUTED, font=("Segoe UI", 11, "bold"))
+        self.stage.create_text(cx, cy_orb + 135, text=status, fill=MUTED, font=("Segoe UI", 11, "bold"))
 
         self._tick_job = self.root.after(50, self._tick)

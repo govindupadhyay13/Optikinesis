@@ -408,8 +408,9 @@ class AppController:
         self._publish_diagnostics()
 
     def _on_motion_error(self, msg: str) -> None:
-        self._last_motion_error = msg
-        log.warning("Motion error: %s", msg)
+        self._last_motion_error = msg or None
+        if msg:
+            log.warning("Motion error: %s", msg)
         self._publish_diagnostics()
 
     def _handle_sample(self, sample: MotionSample) -> None:

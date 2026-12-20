@@ -112,6 +112,7 @@ class WebcamHeadTracker:
         self.is_running: bool = False
         self.camera_opened: bool = False
         self.face_detected: bool = False
+        self.latest_preview_rgb = None
         self.is_available: bool = self._check_available()
         self._thread: Optional[threading.Thread] = None
 
@@ -213,6 +214,7 @@ class WebcamHeadTracker:
         prev_pts = None
         face_detected = False
         missed_face_frames = 0
+        dark_frames = 0
         yaw = 0.0
         pitch = 0.0
         roll = 0.0
@@ -251,6 +253,20 @@ class WebcamHeadTracker:
 
                     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
                     h, w = gray.shape[:2]
+                    try:
+                        small = cv2.resize(cv2.flip(frame, 1), (200, 150))
+                        self.latest_preview_rgb = cv2.cvtColor(small, cv2.COLOR_BGR2RGB)
+                    except Exception:
+                        pass
+
+                    if float(gray.mean()) < 15.0 and float(gray.std()) < 6.0:
+                        dark_frames += 1
+                        if dark_frames == 15 and self.on_error:
+                            self.on_error("Camera image is black — check your physical privacy shutter, Fn camera key, or room lighting.")
+                    else:
+                        if dark_frames >= 15 and self.on_error:
+                            self.on_error("")
+                        dark_frames = 0
 
                     if prev_gray is None or prev_pts is None or len(prev_pts) < 10:
                         missed_face_frames += 1

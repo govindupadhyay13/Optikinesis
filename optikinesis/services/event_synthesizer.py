@@ -130,11 +130,11 @@ class EventSynthesizer:
         self.is_left_button_down = False
 
     def scroll(self, vertical: int, horizontal: int) -> None:
-        # Windows WHEEL_DELTA is 120 per notch; scale pixel deltas smoothly for browsers/apps.
+        # Windows WHEEL_DELTA is 120 per notch; gentle multiplier for controlled scrolling.
         if vertical != 0:
-            self._send_mouse(MOUSEEVENTF_WHEEL, data=int(vertical * 6))
+            self._send_mouse(MOUSEEVENTF_WHEEL, data=int(vertical * 2))
         if horizontal != 0:
-            self._send_mouse(MOUSEEVENTF_HWHEEL, data=int(-horizontal * 6))
+            self._send_mouse(MOUSEEVENTF_HWHEEL, data=int(-horizontal * 2))
 
     def key_combo(self, keys: Iterable[int]) -> None:
         """Presses all keys in order, then releases them in reverse order."""

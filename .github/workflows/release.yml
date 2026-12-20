@@ -1,0 +1,73 @@
+name: Build & Release OptiKinesis
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+      - name: Run tests
+        run: pytest -v
+      - name: Build OptiKinesis.exe
+        run: |
+          pyinstaller --noconfirm --windowed --onefile --name OptiKinesis --icon docs/assets/icon.ico --collect-data cv2 --hidden-import comtypes run_optikinesis.py
+      - name: Package Windows zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/package | Out-Null
+          Copy-Item dist/OptiKinesis.exe dist/package/OptiKinesis.exe
+          Compress-Archive -Path dist/package/OptiKinesis.exe -DestinationPath OptiKinesis-Windows.zip -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OptiKinesis-Windows
+          path: OptiKinesis-Windows.zip
+
+  build-macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build macOS app
+        run: |
+          cd Optikinesis.mac
+          make app
+          mkdir -p ../dist_mac
+          cp -R build/*.app ../dist_mac/OptiKinesis.app
+          cd ../dist_mac
+          zip -r ../OptiKinesis-macOS.zip OptiKinesis.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OptiKinesis-macOS
+          path: OptiKinesis-macOS.zip
+
+  publish-release:
+    needs: [build-windows, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Create or update latest release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: OptiKinesis v1.0.0
+          files: |
+            artifacts/OptiKinesis-Windows/OptiKinesis-Windows.zip
+            artifacts/OptiKinesis-macOS/OptiKinesis-macOS.zip
+          draft: false
+          prerelease: false

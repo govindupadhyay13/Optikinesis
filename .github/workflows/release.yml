@@ -47,7 +47,8 @@ jobs:
       - name: Build macOS app
         run: |
           cd Optikinesis.mac
-          ARCHS=arm64 SIGN_IDENTITY=- scripts/build-app.sh
+          chmod +x scripts/*.sh
+          ARCHS=arm64 SIGN_IDENTITY=- bash scripts/build-app.sh
           mkdir -p ../dist_mac
           cp -R build/*.app ../dist_mac/OptiKinesis.app
           cd ../dist_mac

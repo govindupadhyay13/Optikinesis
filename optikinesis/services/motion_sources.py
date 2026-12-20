@@ -150,14 +150,25 @@ class WebcamHeadTracker:
                 self.on_error(f"Webcam dependencies missing: {e}")
             return
 
+        from .diagnostics import log
+
         cap = None
         for attempt in range(3):
             for backend in (cv2.CAP_DSHOW, cv2.CAP_MSMF, None):
                 c = cv2.VideoCapture(self.camera_index, backend) if backend is not None else cv2.VideoCapture(self.camera_index)
                 if c.isOpened():
-                    ok, _test = c.read()
-                    if ok:
+                    c.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+                    c.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+                    got_frame = False
+                    for _ in range(12):
+                        ok, _test = c.read()
+                        if ok and _test is not None:
+                            got_frame = True
+                            break
+                        time.sleep(0.05)
+                    if got_frame:
                         cap = c
+                        log.info("Webcam %s opened (backend=%s, attempt=%s)", self.camera_index, backend, attempt + 1)
                         break
                 c.release()
             if cap is not None:
@@ -166,13 +177,10 @@ class WebcamHeadTracker:
 
         if cap is None or not cap.isOpened():
             self.is_running = False
+            log.warning("Could not open camera %s", self.camera_index)
             if self.on_error:
                 self.on_error(f"Could not open camera {self.camera_index}")
             return
-
-        cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
-        cap.set(cv2.CAP_PROP_FPS, 60)
 
         xml_name = "haarcascade_frontalface_default.xml"
         cascade_candidates = []
@@ -208,8 +216,9 @@ class WebcamHeadTracker:
 
         def _seed_features(gray_img):
             h, w = gray_img.shape[:2]
+            eq = cv2.equalizeHist(gray_img)
             faces = cascade.detectMultiScale(
-                gray_img, scaleFactor=1.18, minNeighbors=5, minSize=(80, 80)
+                eq, scaleFactor=1.15, minNeighbors=3, minSize=(60, 60)
             )
             if len(faces) == 0:
                 return None

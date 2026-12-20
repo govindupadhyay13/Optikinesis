@@ -421,6 +421,7 @@ class AppController:
             if not self.motion_streaming:
                 self.motion_streaming = True
                 self._last_motion_error = None
+                log.info("First motion sample received (streaming active)")
 
             enabled = set(self.settings.actions.enabled_head_gestures)
             if self.mode == TrackingMode.SCROLL:
@@ -474,7 +475,7 @@ class AppController:
                 try:
                     self._frame_tick(t0)
                 except Exception:
-                    pass
+                    log.exception("Error in 120Hz frame tick")
             elapsed = time.perf_counter() - t0
             sleep_for = target_dt - elapsed
             if sleep_for > 0.0005:

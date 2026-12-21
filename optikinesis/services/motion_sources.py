@@ -205,14 +205,9 @@ class WebcamHeadTracker:
         cascade_candidates.append(Path(cv2.__file__).resolve().parent / "data" / xml_name)
 
         cascade_path = next((str(p) for p in cascade_candidates if p.exists()), "")
-        cascade = cv2.CascadeClassifier(cascade_path)
-        log.info("Cascade path=%s empty=%s", cascade_path, cascade.empty())
-        if cascade.empty():
-            cap.release()
-            self.is_running = False
-            if self.on_error:
-                self.on_error(f"Face cascade file missing or unreadable ({cascade_path or 'not found'})")
-            return
+        cascade_cls = getattr(cv2, "CascadeClassifier", None)
+        cascade = cascade_cls(cascade_path) if (cascade_cls and cascade_path) else None
+        log.info("Cascade path=%s empty=%s", cascade_path, cascade.empty() if cascade else True)
         lk_params = dict(
             winSize=(19, 19),
             maxLevel=3,
@@ -230,10 +225,14 @@ class WebcamHeadTracker:
 
         def _seed_features(gray_img, allow_center_fallback: bool = False):
             h, w = gray_img.shape[:2]
-            eq = cv2.equalizeHist(gray_img)
-            faces = cascade.detectMultiScale(
-                eq, scaleFactor=1.15, minNeighbors=3, minSize=(50, 50)
-            )
+            faces = ()
+            if cascade is not None and not cascade.empty():
+                eq = cv2.equalizeHist(gray_img)
+                faces = cascade.detectMultiScale(
+                    eq, scaleFactor=1.15, minNeighbors=3, minSize=(50, 50)
+                )
+            else:
+                allow_center_fallback = True
             mask = np.zeros_like(gray_img)
             if len(faces) > 0:
                 fx, fy, fw, fh = max(faces, key=lambda r: r[2] * r[3])

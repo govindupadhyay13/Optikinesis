@@ -25,6 +25,18 @@ def _enable_dpi_awareness() -> None:
 
 
 def main() -> None:
+    if "--smoke-test" in sys.argv:
+        import cv2
+        import numpy as np
+        from PIL import Image, ImageTk
+        import comtypes
+        assert hasattr(cv2, "CascadeClassifier"), "cv2.CascadeClassifier missing"
+        assert hasattr(cv2, "goodFeaturesToTrack"), "cv2.goodFeaturesToTrack missing"
+        assert hasattr(cv2, "calcOpticalFlowPyrLK"), "cv2.calcOpticalFlowPyrLK missing"
+        assert hasattr(cv2, "VideoCapture"), "cv2.VideoCapture missing"
+        print("SMOKE_TEST_OK")
+        sys.exit(0)
+
     _enable_dpi_awareness()
     try:
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("OptiKinesis.Desktop.App.1")

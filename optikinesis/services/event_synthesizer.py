@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ctypes
+import time
 from ctypes import wintypes
 from typing import Iterable
 
@@ -111,9 +112,12 @@ class EventSynthesizer:
         else:
             down_flag, up_flag = MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP
 
-        for _ in range(max(1, count)):
+        for i in range(max(1, count)):
             self._send_mouse(down_flag)
+            time.sleep(0.025)
             self._send_mouse(up_flag)
+            if i + 1 < count:
+                time.sleep(0.05)
 
     def left_down(self, x: float, y: float) -> None:
         if self.is_left_button_down:

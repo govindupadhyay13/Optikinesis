@@ -63,7 +63,7 @@ class PointerSettings:
 class GestureSettings:
     nod_amplitude: float = 5.5
     nod_window: float = 0.8
-    shake_amplitude: float = 12.0
+    shake_amplitude: float = 8.5
     shake_window: float = 1.4
     tilt_angle: float = 15.0
     tilt_hold: float = 2.0
@@ -109,7 +109,7 @@ class DwellSettings:
 
 @dataclass
 class AppSettings:
-    CURRENT_VERSION = 4
+    CURRENT_VERSION = 5
 
     version: int = CURRENT_VERSION
     pointer: PointerSettings = field(default_factory=PointerSettings)
@@ -200,5 +200,7 @@ class AppSettings:
             s.gestures.tilt_hold = GestureSettings().tilt_hold
             s.actions[Trigger.TILT_LEFT] = PointerAction.TOGGLE_SCROLL_MODE
             s.actions[Trigger.TILT_RIGHT] = PointerAction.TOGGLE_SCROLL_MODE
+        if s.version < 5:
+            s.gestures.shake_amplitude = GestureSettings().shake_amplitude
         s.version = self.CURRENT_VERSION
         return s

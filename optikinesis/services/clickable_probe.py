@@ -3,6 +3,7 @@ from __future__ import annotations
 import ctypes
 import os
 import queue
+import tempfile
 import threading
 from ctypes import wintypes
 from typing import Callable
@@ -98,6 +99,7 @@ class ClickableProbe:
             import comtypes.client
 
             comtypes.CoInitialize()
+            comtypes.client.gen_dir = tempfile.gettempdir()
             uia_mod = comtypes.client.GetModule("UIAutomationCore.dll")
             uia = comtypes.client.CreateObject(
                 "{ff48dba4-60ef-4201-aa87-54103eef594e}",
@@ -112,7 +114,7 @@ class ClickableProbe:
             x, y, cb = self._queue.get()
             verdict = self._probe_point(uia, walker, x, y)
             if verdict is None:
-                verdict = cursor_looks_clickable()
+                verdict = True if uia is None else cursor_looks_clickable()
             try:
                 cb(verdict)
             except Exception:
@@ -130,15 +132,15 @@ class ClickableProbe:
                 # Allow clicking inside our own interactive UI windows
                 return True
 
-            for depth in range(4):
+            for depth in range(6):
                 ctype = el.CurrentControlType
                 if ctype in BOUNDARY_TYPES:
                     break
                 if ctype in CLICKABLE_TYPES:
                     return True
-                if depth <= 2 and ctype in COMPACT_CLICKABLE_TYPES and self._is_compact(el):
+                if depth <= 3 and ctype in COMPACT_CLICKABLE_TYPES and self._is_compact(el):
                     return True
-                if depth <= 1 and ctype == UIA_PANE and self._is_compact(el) and cursor_looks_clickable():
+                if depth <= 2 and ctype == UIA_PANE and self._is_compact(el) and cursor_looks_clickable():
                     return True
                 parent = walker.GetParentElement(el)
                 if parent is None:

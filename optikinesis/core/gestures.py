@@ -30,8 +30,8 @@ class GestureDetector:
     RE_NEUTRAL_AFTER: float = 4.0
     NOD_RETURN_FRACTION: float = 0.65
     CROSS_AXIS_ALLOWANCE: float = 0.6
-    MIN_NOD_SPEED: float = 30.0
-    MIN_SHAKE_SPEED: float = 80.0
+    MIN_NOD_SPEED: float = 20.0
+    MIN_SHAKE_SPEED: float = 45.0
     SHAKE_SWINGS: int = 4
     HISTORY_SPAN: float = 1.5
     SETTLED_SPEED: float = 25.0

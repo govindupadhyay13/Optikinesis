@@ -25,7 +25,7 @@ jobs:
         run: python -m pytest -v
       - name: Build OptiKinesis.exe
         run: |
-          pyinstaller --noconfirm --windowed --onefile --name OptiKinesis --icon docs/assets/icon.ico --add-data "docs/assets/icon.ico;assets" --add-data "docs/assets/icon.png;assets" --add-data "docs/assets/haarcascade_frontalface_default.xml;assets" --collect-data cv2 --hidden-import comtypes --hidden-import PIL._tkinter_finder run_optikinesis.py
+          pyinstaller --noconfirm --windowed --onefile --name OptiKinesis --icon docs/assets/icon.ico --add-data "docs/assets/icon.ico;assets" --add-data "docs/assets/icon.png;assets" --add-data "docs/assets/haarcascade_frontalface_default.xml;assets" --collect-all cv2 --collect-submodules comtypes --hidden-import comtypes --hidden-import PIL._tkinter_finder run_optikinesis.py
       - uses: actions/upload-artifact@v4
         with:
           name: OptiKinesis-Windows

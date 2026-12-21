@@ -110,12 +110,16 @@ class GestureDetector:
         if t < self._cooldown_until:
             return None
 
-        if HeadGesture.NOD in enabled:
-            e = self._detect_nod(t)
-            if e is not None:
-                return self._fire(e)
         if HeadGesture.SHAKE in enabled:
             e = self._detect_shake(t)
+            if e is not None:
+                return self._fire(e)
+        if HeadGesture.VERTICAL_SHAKE in enabled:
+            e = self._detect_vertical_shake(t)
+            if e is not None:
+                return self._fire(e)
+        if HeadGesture.NOD in enabled:
+            e = self._detect_nod(t)
             if e is not None:
                 return self._fire(e)
         if tilt is not None:
@@ -217,6 +221,54 @@ class GestureDetector:
             return None
 
         return GestureEvent(gesture=HeadGesture.SHAKE, start_time=first.t, time=now, magnitude=largest)
+
+    def _detect_vertical_shake(self, now: float) -> Optional[GestureEvent]:
+        window = [p for p in self._history if now - p.t <= self.settings.shake_window]
+        if len(window) < 4:
+            return None
+        first = window[0]
+        anchor = first.pitch
+        direction = 0
+        swings = 0
+        largest = 0.0
+        amp = min(self.settings.shake_amplitude, 7.5)
+
+        for pose in window[1:]:
+            d = pose.pitch - anchor
+            if direction == 0:
+                if abs(d) >= amp:
+                    direction = 1 if d > 0 else -1
+                    swings = 1
+                    largest = abs(d)
+                    anchor = pose.pitch
+            elif direction == 1:
+                if pose.pitch > anchor:
+                    anchor = pose.pitch
+                elif anchor - pose.pitch >= amp:
+                    swings += 1
+                    largest = max(largest, anchor - pose.pitch)
+                    direction = -1
+                    anchor = pose.pitch
+            else:
+                if pose.pitch < anchor:
+                    anchor = pose.pitch
+                elif pose.pitch - anchor >= amp:
+                    swings += 1
+                    largest = max(largest, pose.pitch - anchor)
+                    direction = 1
+                    anchor = pose.pitch
+
+        if swings < self.SHAKE_SWINGS:
+            return None
+
+        yaws = [p.yaw for p in window]
+        yaw_range = max(yaws) - min(yaws)
+        if yaw_range > largest * self.CROSS_AXIS_ALLOWANCE:
+            return None
+        if self._peak_speed(window, "pitch") < self.MIN_SHAKE_SPEED:
+            return None
+
+        return GestureEvent(gesture=HeadGesture.VERTICAL_SHAKE, start_time=first.t, time=now, magnitude=largest)
 
     @staticmethod
     def _peak_speed(poses: list[_Pose], axis: str) -> float:

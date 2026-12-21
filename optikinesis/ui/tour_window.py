@@ -329,8 +329,9 @@ class TourWindow:
                 ("Rest on a button", "Smart Hover Click (ignores plain text & pauses while typing)"),
                 ("Gentle Nod", "Left click at the exact spot you aimed before nodding"),
                 ("Tilt left or right (2s)", "Start or exit Scroll Mode (look up/down to scroll)"),
+                ("Move head up-down (4×)", "Show or hide Virtual Keyboard (hover-to-type + word suggestions)"),
                 ("Shake head (4×)", "Pause or resume head tracking anytime"),
-                ("Ctrl+Alt+T / S / C / D", "Global hotkeys: Pause · Scroll · Recenter · Drag"),
+                ("Ctrl+Alt+T / S / K / C", "Global hotkeys: Pause · Scroll · Keyboard · Recenter"),
             ]
             for left, right in rules:
                 r = tk.Frame(self.body_frame, bg=CARD_BG, padx=16, pady=10, highlightbackground=BORDER, highlightthickness=1)

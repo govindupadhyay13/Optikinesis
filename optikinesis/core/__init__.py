@@ -5,6 +5,7 @@ from .gestures import DwellDetector, DwellUpdate, GestureDetector, GestureEvent,
 from .math_utils import AngleMath, Vec2
 from .motion import AngularRates, MotionDifferentiator, MotionSample
 from .pointer import CursorHistory, PointerMapper, PointerSmoother, ScrollMapper
+from .predictor import WordPredictor
 from .settings import AppSettings, DwellSettings, GestureSettings, PointerSettings
 
 __all__ = [
@@ -29,4 +30,5 @@ __all__ = [
     "ScrollMapper",
     "Trigger",
     "Vec2",
+    "WordPredictor",
 ]

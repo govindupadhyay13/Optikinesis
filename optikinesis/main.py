@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .app import AppController
 from .ui.assets import apply_window_icon
+from .ui.keyboard_window import VirtualKeyboardWindow
 from .ui.main_window import MainWindow
 from .ui.tour_window import TourWindow
 from .ui.tray import TrayIcon
@@ -77,11 +78,13 @@ def main() -> None:
 
     main_win = MainWindow(root, controller, on_quit=_quit)
     tour_win = TourWindow(root, controller, on_complete=lambda: main_win.show("setup"))
+    keyboard_win = VirtualKeyboardWindow(root, controller.synth)
     tray = TrayIcon(controller, dispatch_ui)
 
     controller.on_state_change = lambda: dispatch_ui(tray.refresh)
     controller.on_open_settings = lambda: main_win.show()
     controller.on_open_tour = lambda: tour_win.show()
+    controller.on_toggle_keyboard = lambda: dispatch_ui(keyboard_win.toggle)
     controller.on_quit = _quit
 
     controller.start()

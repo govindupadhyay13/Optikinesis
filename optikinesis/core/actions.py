@@ -7,6 +7,7 @@ from typing import Any, Optional
 class HeadGesture(str, Enum):
     NOD = "nod"
     SHAKE = "shake"
+    VERTICAL_SHAKE = "verticalShake"
     TILT_LEFT = "tiltLeft"
     TILT_RIGHT = "tiltRight"
 
@@ -17,6 +18,7 @@ class Trigger(str, Enum):
     STEM_TRIPLE = "stemTriple"
     NOD = "nod"
     SHAKE = "shake"
+    VERTICAL_SHAKE = "verticalShake"
     TILT_LEFT = "tiltLeft"
     TILT_RIGHT = "tiltRight"
     DWELL = "dwell"
@@ -28,7 +30,8 @@ class Trigger(str, Enum):
             Trigger.STEM_DOUBLE: "Press stem / next twice",
             Trigger.STEM_TRIPLE: "Press stem / prev three times",
             Trigger.NOD: "Nod",
-            Trigger.SHAKE: "Shake head",
+            Trigger.SHAKE: "Shake head (4× left-right)",
+            Trigger.VERTICAL_SHAKE: "Head up-down (4×)",
             Trigger.TILT_LEFT: "Tilt head left",
             Trigger.TILT_RIGHT: "Tilt head right",
             Trigger.DWELL: "Hover (rest the pointer)",
@@ -43,6 +46,7 @@ class Trigger(str, Enum):
         return {
             Trigger.NOD: HeadGesture.NOD,
             Trigger.SHAKE: HeadGesture.SHAKE,
+            Trigger.VERTICAL_SHAKE: HeadGesture.VERTICAL_SHAKE,
             Trigger.TILT_LEFT: HeadGesture.TILT_LEFT,
             Trigger.TILT_RIGHT: HeadGesture.TILT_RIGHT,
         }.get(self)
@@ -52,6 +56,7 @@ class Trigger(str, Enum):
         return {
             HeadGesture.NOD: cls.NOD,
             HeadGesture.SHAKE: cls.SHAKE,
+            HeadGesture.VERTICAL_SHAKE: cls.VERTICAL_SHAKE,
             HeadGesture.TILT_LEFT: cls.TILT_LEFT,
             HeadGesture.TILT_RIGHT: cls.TILT_RIGHT,
         }[gesture]
@@ -66,6 +71,7 @@ class PointerAction(str, Enum):
     TOGGLE_DRAG = "toggleDrag"
     TOGGLE_SCROLL_MODE = "toggleScrollMode"
     TOGGLE_TRACKING = "toggleTracking"
+    TOGGLE_KEYBOARD = "toggleKeyboard"
     RECENTER = "recenter"
     TASK_VIEW = "taskView"
     APP_WINDOWS = "appWindows"
@@ -86,6 +92,7 @@ class PointerAction(str, Enum):
             PointerAction.TOGGLE_DRAG: "Start / drop drag",
             PointerAction.TOGGLE_SCROLL_MODE: "Toggle scroll mode",
             PointerAction.TOGGLE_TRACKING: "Pause / resume tracking",
+            PointerAction.TOGGLE_KEYBOARD: "Toggle virtual keyboard",
             PointerAction.RECENTER: "Recenter cursor",
             PointerAction.TASK_VIEW: "Task View (Win+Tab)",
             PointerAction.APP_WINDOWS: "Switch Windows (Alt+Tab)",
@@ -111,7 +118,7 @@ class PointerAction(str, Enum):
         return [
             ("", [cls.NONE]),
             ("Mouse", [cls.LEFT_CLICK, cls.RIGHT_CLICK, cls.DOUBLE_CLICK, cls.MIDDLE_CLICK, cls.TOGGLE_DRAG]),
-            ("Optikinesis", [cls.TOGGLE_SCROLL_MODE, cls.TOGGLE_TRACKING, cls.RECENTER]),
+            ("Optikinesis", [cls.TOGGLE_SCROLL_MODE, cls.TOGGLE_TRACKING, cls.TOGGLE_KEYBOARD, cls.RECENTER]),
             ("System", [cls.TASK_VIEW, cls.APP_WINDOWS, cls.PREVIOUS_DESKTOP, cls.NEXT_DESKTOP, cls.BACK, cls.FORWARD, cls.SCREENSHOT]),
         ]
 
@@ -125,6 +132,7 @@ class ActionMap:
         Trigger.STEM_TRIPLE: PointerAction.TOGGLE_SCROLL_MODE,
         Trigger.NOD: PointerAction.LEFT_CLICK,
         Trigger.SHAKE: PointerAction.TOGGLE_TRACKING,
+        Trigger.VERTICAL_SHAKE: PointerAction.TOGGLE_KEYBOARD,
         Trigger.TILT_LEFT: PointerAction.TOGGLE_SCROLL_MODE,
         Trigger.TILT_RIGHT: PointerAction.TOGGLE_SCROLL_MODE,
         Trigger.DWELL: PointerAction.LEFT_CLICK,

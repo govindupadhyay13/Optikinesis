@@ -22,9 +22,12 @@ MOUSEEVENTF_HWHEEL = 0x01000
 
 KEYEVENTF_EXTENDEDKEY = 0x0001
 KEYEVENTF_KEYUP = 0x0002
+KEYEVENTF_UNICODE = 0x0004
 
 # Virtual key codes
+VK_BACK = 0x08
 VK_TAB = 0x09
+VK_RETURN = 0x0D
 VK_SHIFT = 0x10
 VK_CONTROL = 0x11
 VK_MENU = 0x12  # Alt
@@ -153,6 +156,37 @@ class EventSynthesizer:
         if inputs:
             arr = (INPUT * len(inputs))(*inputs)
             user32.SendInput(len(inputs), arr, ctypes.sizeof(INPUT))
+
+    def send_unicode_text(self, text: str) -> None:
+        """Types Unicode characters directly into the currently focused Windows app."""
+        if not text:
+            return
+        inputs: list[INPUT] = []
+        for ch in text:
+            code = ord(ch)
+            inputs.append(
+                INPUT(
+                    type=INPUT_KEYBOARD,
+                    union=_INPUT_UNION(
+                        ki=KEYBDINPUT(wVk=0, wScan=code, dwFlags=KEYEVENTF_UNICODE, time=0, dwExtraInfo=0)
+                    ),
+                )
+            )
+            inputs.append(
+                INPUT(
+                    type=INPUT_KEYBOARD,
+                    union=_INPUT_UNION(
+                        ki=KEYBDINPUT(
+                            wVk=0, wScan=code, dwFlags=KEYEVENTF_UNICODE | KEYEVENTF_KEYUP, time=0, dwExtraInfo=0
+                        )
+                    ),
+                )
+            )
+        arr = (INPUT * len(inputs))(*inputs)
+        user32.SendInput(len(inputs), arr, ctypes.sizeof(INPUT))
+
+    def send_vk(self, vk: int) -> None:
+        self.key_combo((vk,))
 
     @staticmethod
     def _send_mouse(flags: int, data: int = 0) -> None:

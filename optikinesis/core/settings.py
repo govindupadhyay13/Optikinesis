@@ -109,7 +109,7 @@ class DwellSettings:
 
 @dataclass
 class AppSettings:
-    CURRENT_VERSION = 5
+    CURRENT_VERSION = 6
 
     version: int = CURRENT_VERSION
     pointer: PointerSettings = field(default_factory=PointerSettings)
@@ -202,5 +202,9 @@ class AppSettings:
             s.actions[Trigger.TILT_RIGHT] = PointerAction.TOGGLE_SCROLL_MODE
         if s.version < 5:
             s.gestures.shake_amplitude = GestureSettings().shake_amplitude
+        if s.version < 6:
+            from .actions import PointerAction, Trigger
+
+            s.actions[Trigger.VERTICAL_SHAKE] = PointerAction.TOGGLE_KEYBOARD
         s.version = self.CURRENT_VERSION
         return s

@@ -47,6 +47,7 @@ from .services.event_synthesizer import (
 )
 from .services.hotkeys import (
     HOTKEY_DRAG,
+    HOTKEY_KEYBOARD,
     HOTKEY_RECENTER,
     HOTKEY_SCROLL_MODE,
     HOTKEY_TOGGLE_TRACKING,
@@ -188,6 +189,7 @@ class AppController:
         self.on_state_change: Optional[Callable[[], None]] = None
         self.on_open_settings: Optional[Callable[[], None]] = None
         self.on_open_tour: Optional[Callable[[], None]] = None
+        self.on_toggle_keyboard: Optional[Callable[[], None]] = None
         self.on_quit: Optional[Callable[[], None]] = None
 
     def start(self) -> None:
@@ -623,6 +625,9 @@ class AppController:
             self.set_mode(TrackingMode.SCROLL if self.mode == TrackingMode.POINTER else TrackingMode.POINTER)
         elif action == PointerAction.TOGGLE_TRACKING:
             self.toggle_tracking()
+        elif action == PointerAction.TOGGLE_KEYBOARD:
+            if self.on_toggle_keyboard is not None:
+                self.on_toggle_keyboard()
         elif action == PointerAction.RECENTER:
             r = self.screens.display_containing(x, y)
             cx, cy = r.mid_x, r.mid_y
@@ -689,6 +694,10 @@ class AppController:
                     )
                     if self.tracking_enabled
                     else None,
+                ),
+                (
+                    HOTKEY_KEYBOARD,
+                    lambda: self.on_toggle_keyboard() if self.on_toggle_keyboard is not None else None,
                 ),
             ]
         )

@@ -264,6 +264,11 @@ class MainWindow:
             command=self.controller.recenter_now,
         ).pack(side="left", padx=(0, 10))
         tk.Button(
+            btn_row, text="Virtual Keyboard (Ctrl+Alt+K)", bg=ACCENT_SOFT, fg=ACCENT, bd=0, padx=16, pady=9,
+            font=("Segoe UI", 10, "bold"), cursor="hand2",
+            command=lambda: self.controller.on_toggle_keyboard and self.controller.on_toggle_keyboard(),
+        ).pack(side="left", padx=(0, 10))
+        tk.Button(
             btn_row, text="Replay Guided Setup", bg=ACCENT_SOFT, fg=ACCENT, bd=0, padx=16, pady=9,
             font=("Segoe UI", 10, "bold"), cursor="hand2",
             command=lambda: self.controller.on_open_tour and self.controller.on_open_tour(),

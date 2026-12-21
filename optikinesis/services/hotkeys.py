@@ -28,8 +28,9 @@ HOTKEY_TOGGLE_TRACKING = HotKeySpec(1, ord("T"), "Ctrl+Alt+T", "Pause / resume h
 HOTKEY_SCROLL_MODE = HotKeySpec(2, ord("S"), "Ctrl+Alt+S", "Toggle scroll mode")
 HOTKEY_RECENTER = HotKeySpec(3, ord("C"), "Ctrl+Alt+C", "Recenter cursor on screen")
 HOTKEY_DRAG = HotKeySpec(4, ord("D"), "Ctrl+Alt+D", "Start / drop a drag")
+HOTKEY_KEYBOARD = HotKeySpec(5, ord("K"), "Ctrl+Alt+K", "Show / hide virtual keyboard")
 
-ALL_HOTKEYS = [HOTKEY_TOGGLE_TRACKING, HOTKEY_SCROLL_MODE, HOTKEY_RECENTER, HOTKEY_DRAG]
+ALL_HOTKEYS = [HOTKEY_TOGGLE_TRACKING, HOTKEY_SCROLL_MODE, HOTKEY_RECENTER, HOTKEY_DRAG, HOTKEY_KEYBOARD]
 
 
 class HotKeyManager:

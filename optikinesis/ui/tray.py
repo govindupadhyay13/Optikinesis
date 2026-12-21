@@ -134,6 +134,7 @@ class TrayIcon:
     ID_SCROLL = 1003
     ID_DWELL = 1004
     ID_RECENTER = 1005
+    ID_KEYBOARD = 1009
     ID_SETTINGS = 1006
     ID_TOUR = 1007
     ID_QUIT = 1008
@@ -220,6 +221,7 @@ class TrayIcon:
         user32.AppendMenuW(hmenu, MF_STRING | (MF_CHECKED if c.mode == TrackingMode.SCROLL else 0), self.ID_SCROLL, "Scroll mode")
         user32.AppendMenuW(hmenu, MF_STRING | (MF_CHECKED if c.settings.dwell.enabled else 0), self.ID_DWELL, "Hover click")
         user32.AppendMenuW(hmenu, MF_STRING, self.ID_RECENTER, "Recenter cursor (Ctrl+Alt+C)")
+        user32.AppendMenuW(hmenu, MF_STRING, self.ID_KEYBOARD, "Virtual keyboard (Ctrl+Alt+K)")
         user32.AppendMenuW(hmenu, MF_SEPARATOR, 0, None)
         user32.AppendMenuW(hmenu, MF_STRING, self.ID_SETTINGS, "Settings...")
         user32.AppendMenuW(hmenu, MF_STRING, self.ID_TOUR, "Guided tour...")
@@ -243,6 +245,8 @@ class TrayIcon:
             c.save_settings()
         elif cmd == self.ID_RECENTER:
             c.recenter_now()
+        elif cmd == self.ID_KEYBOARD and c.on_toggle_keyboard:
+            self.dispatch_ui(c.on_toggle_keyboard)
         elif cmd == self.ID_SETTINGS and c.on_open_settings:
             self.dispatch_ui(c.on_open_settings)
         elif cmd == self.ID_TOUR and c.on_open_tour:

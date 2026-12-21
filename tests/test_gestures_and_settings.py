@@ -16,6 +16,7 @@ from optikinesis.core import (
     PointerAction,
     Trigger,
     Vec2,
+    WordPredictor,
 )
 from optikinesis.services.motion_sources import parse_opentrack_packet
 from optikinesis.services.screen_geometry import Rect, ScreenGeometry
@@ -201,3 +202,20 @@ def test_opentrack_udp_packet_and_screen_clamp():
     sg.displays = [Rect(0, 0, 1920, 1080), Rect(1920, 0, 3840, 1080)]
     assert sg.clamp(2000, 500, 1900, 500) == (2000, 500)
     assert sg.clamp(-50, 500, 10, 500) == (0.0, 500.0)
+
+
+def test_vertical_shake_triggers_keyboard_and_predictor_suggests():
+    d = GestureDetector()
+    n = int(1.1 * HZ)
+    pitch = [0.0] * 4 + [10.0 * math.sin(2 * math.pi * i / (0.5 * HZ)) for i in range(n + 1)] + [0.0] * 4
+    events = feed(d, pitch=pitch, enabled={HeadGesture.VERTICAL_SHAKE})
+    assert [e.gesture for e in events] == [HeadGesture.VERTICAL_SHAKE]
+    assert ActionMap.DEFAULTS[Trigger.VERTICAL_SHAKE] == PointerAction.TOGGLE_KEYBOARD
+
+    wp = WordPredictor()
+    sugg = wp.suggest("applicat", limit=4)
+    assert sugg[0] == "applicat"
+    assert "application" in sugg or "applicator" in sugg
+
+    nxt = wp.suggest("", prev_word="thank", limit=4)
+    assert "you" in nxt

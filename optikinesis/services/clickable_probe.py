@@ -57,7 +57,9 @@ class _CURSORINFO(ctypes.Structure):
     ]
 
 
+_IDC_IBEAM = 32513
 _IDC_HAND = 32649
+_IBEAM_CURSOR = user32.LoadCursorW(0, _IDC_IBEAM)
 _HAND_CURSOR = user32.LoadCursorW(0, _IDC_HAND)
 
 
@@ -67,6 +69,15 @@ def cursor_looks_clickable() -> bool:
     ci.cbSize = ctypes.sizeof(_CURSORINFO)
     if user32.GetCursorInfo(ctypes.byref(ci)):
         return bool(_HAND_CURSOR and ci.hCursor == _HAND_CURSOR)
+    return False
+
+
+def cursor_looks_text() -> bool:
+    """True when the system cursor is the I-beam text cursor (any input/search/editor)."""
+    ci = _CURSORINFO()
+    ci.cbSize = ctypes.sizeof(_CURSORINFO)
+    if user32.GetCursorInfo(ctypes.byref(ci)):
+        return bool(_IBEAM_CURSOR and ci.hCursor == _IBEAM_CURSOR)
     return False
 
 
@@ -133,6 +144,12 @@ class ClickableProbe:
                 pass
 
     def _probe_text_input(self, uia, walker, x: float, y: float) -> bool:
+        from .diagnostics import log
+
+        ibeam = cursor_looks_text()
+        if ibeam:
+            log.info("Text field detected via I-beam cursor at (%d, %d)", int(x), int(y))
+            return True
         if uia is None or walker is None:
             return False
         try:
@@ -140,11 +157,21 @@ class ClickableProbe:
             el = uia.ElementFromPoint(pt)
             if el is None or el.CurrentProcessId == self._own_pid:
                 return False
-            for _ in range(3):
+            for _ in range(4):
                 ctype = el.CurrentControlType
                 if ctype in TEXT_INPUT_TYPES:
+                    log.info("Text field detected via UIA (%s) at (%d, %d)", ctype, int(x), int(y))
                     return True
-                if ctype in BOUNDARY_TYPES:
+                if ctype == UIA_DOCUMENT:
+                    # Check if editable document / contenteditable box
+                    try:
+                        if el.CurrentIsKeyboardFocusable:
+                            log.info("Text field detected via focusable Document at (%d, %d)", int(x), int(y))
+                            return True
+                    except Exception:
+                        pass
+                    break
+                if ctype == UIA_WINDOW:
                     break
                 parent = walker.GetParentElement(el)
                 if parent is None:
@@ -175,6 +202,8 @@ class ClickableProbe:
                 if depth <= 3 and ctype in COMPACT_CLICKABLE_TYPES and self._is_compact(el):
                     return True
                 if depth <= 2 and ctype == UIA_PANE and self._is_compact(el) and cursor_looks_clickable():
+                    return True
+                if depth <= 1 and cursor_looks_text():
                     return True
                 parent = walker.GetParentElement(el)
                 if parent is None:

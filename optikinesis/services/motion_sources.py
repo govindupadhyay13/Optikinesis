@@ -141,6 +141,16 @@ class WebcamHeadTracker:
         self._thread = None
 
     def _run(self) -> None:
+        from .diagnostics import log
+        try:
+            self._run_inner(log)
+        except Exception as exc:
+            log.exception("Fatal error in WebcamHeadTracker")
+            self.is_running = False
+            if self.on_error:
+                self.on_error(f"Webcam tracker crashed: {exc}")
+
+    def _run_inner(self, log) -> None:
         try:
             import os
             import sys
@@ -152,8 +162,6 @@ class WebcamHeadTracker:
             if self.on_error:
                 self.on_error(f"Webcam dependencies missing: {e}")
             return
-
-        from .diagnostics import log
 
         cap = None
         for attempt in range(3):
@@ -198,6 +206,7 @@ class WebcamHeadTracker:
 
         cascade_path = next((str(p) for p in cascade_candidates if p.exists()), "")
         cascade = cv2.CascadeClassifier(cascade_path)
+        log.info("Cascade path=%s empty=%s", cascade_path, cascade.empty())
         if cascade.empty():
             cap.release()
             self.is_running = False
@@ -287,6 +296,7 @@ class WebcamHeadTracker:
                         if not face_detected:
                             face_detected = True
                             self.face_detected = True
+                            log.info("Seeded %d optical flow pts (found_face=%s, mean=%.1f)", len(pts), found_face, float(gray.mean()))
                             if self.on_status:
                                 self.on_status(True)
                         continue

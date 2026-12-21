@@ -109,7 +109,7 @@ class DwellSettings:
 
 @dataclass
 class AppSettings:
-    CURRENT_VERSION = 6
+    CURRENT_VERSION = 7
 
     version: int = CURRENT_VERSION
     pointer: PointerSettings = field(default_factory=PointerSettings)
@@ -206,5 +206,12 @@ class AppSettings:
             from .actions import PointerAction, Trigger
 
             s.actions[Trigger.VERTICAL_SHAKE] = PointerAction.TOGGLE_KEYBOARD
+        if s.version < 7:
+            from .actions import PointerAction, Trigger
+
+            # Remove automatic scroll mode switching so it never hijacks pointer control.
+            for trig in (Trigger.TILT_LEFT, Trigger.TILT_RIGHT, Trigger.STEM_TRIPLE):
+                if s.actions[trig] == PointerAction.TOGGLE_SCROLL_MODE:
+                    s.actions[trig] = PointerAction.NONE
         s.version = self.CURRENT_VERSION
         return s

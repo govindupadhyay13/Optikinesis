@@ -133,8 +133,9 @@ def test_two_second_tilt_toggles_scroll_mode_default():
     # Holding tilt >= 2.0s (55 frames = 2.2s) fires once
     ev = feed(d, pitch=[0.0] * 60, roll=[0.0] * 5 + [20.0] * 55, start=2.0)
     assert [e.gesture for e in ev] == [HeadGesture.TILT_RIGHT]
-    assert ActionMap.DEFAULTS[Trigger.TILT_LEFT] == PointerAction.TOGGLE_SCROLL_MODE
-    assert ActionMap.DEFAULTS[Trigger.TILT_RIGHT] == PointerAction.TOGGLE_SCROLL_MODE
+    # Automatic scroll mode switching is disabled by default so it never hijacks the pointer
+    assert ActionMap.DEFAULTS[Trigger.TILT_LEFT] == PointerAction.NONE
+    assert ActionMap.DEFAULTS[Trigger.TILT_RIGHT] == PointerAction.NONE
 
 
 def test_dwell_detector():

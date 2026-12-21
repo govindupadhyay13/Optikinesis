@@ -129,12 +129,12 @@ class ActionMap:
     DEFAULTS: dict[Trigger, PointerAction] = {
         Trigger.STEM_SINGLE: PointerAction.LEFT_CLICK,
         Trigger.STEM_DOUBLE: PointerAction.RIGHT_CLICK,
-        Trigger.STEM_TRIPLE: PointerAction.TOGGLE_SCROLL_MODE,
+        Trigger.STEM_TRIPLE: PointerAction.NONE,
         Trigger.NOD: PointerAction.LEFT_CLICK,
         Trigger.SHAKE: PointerAction.TOGGLE_TRACKING,
         Trigger.VERTICAL_SHAKE: PointerAction.TOGGLE_KEYBOARD,
-        Trigger.TILT_LEFT: PointerAction.TOGGLE_SCROLL_MODE,
-        Trigger.TILT_RIGHT: PointerAction.TOGGLE_SCROLL_MODE,
+        Trigger.TILT_LEFT: PointerAction.NONE,
+        Trigger.TILT_RIGHT: PointerAction.NONE,
         Trigger.DWELL: PointerAction.LEFT_CLICK,
     }
 

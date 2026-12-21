@@ -64,6 +64,8 @@ class VirtualKeyboardWindow:
         self._prev_word: str = ""
         self._line_buffer: str = ""
         self._suggest_offset: int = 0
+        self._drag_ox: int = 0
+        self._drag_oy: int = 0
 
         self._suggest_btns: list[tk.Button] = []
         self._key_buttons: list[tuple[tk.Button, str, str]] = []
@@ -109,6 +111,19 @@ class VirtualKeyboardWindow:
             self.win.withdraw()
         if self.on_close is not None:
             self.on_close()
+
+    def _start_drag(self, event) -> None:
+        if self.win is None:
+            return
+        self._drag_ox = event.x_root - self.win.winfo_x()
+        self._drag_oy = event.y_root - self.win.winfo_y()
+
+    def _on_drag(self, event) -> None:
+        if self.win is None:
+            return
+        nx = event.x_root - self._drag_ox
+        ny = event.y_root - self._drag_oy
+        self.win.geometry(f"+{nx}+{ny}")
 
     def _apply_noactivate(self) -> None:
         if self.win is None:
@@ -184,13 +199,26 @@ class VirtualKeyboardWindow:
         next_b = self._make_btn(pred_row, "▶", self._next_suggestions, bg=KEY_SPECIAL, font_size=13, bold=True, width=4)
         next_b.grid(row=0, column=5, sticky="nsew", padx=2, ipady=8)
 
-        # Row 2: Action & Live Preview Bar (Clear, Live Buffer, Speak, Hide/Close Keyboard)
+        # Row 2: Action & Live Preview Bar (Move Handle, Clear, Live Buffer, Speak, Hide/Close)
         bar_row = tk.Frame(outer, bg=BG)
         bar_row.pack(fill="x", pady=(0, 6))
-        bar_row.grid_columnconfigure(1, weight=1)
+        bar_row.grid_columnconfigure(2, weight=1)
+
+        move_lbl = tk.Label(
+            bar_row,
+            text="⠿ Move",
+            bg=KEY_SPECIAL,
+            fg=FG,
+            padx=10,
+            font=("Segoe UI", 11, "bold"),
+            cursor="fleur",
+        )
+        move_lbl.grid(row=0, column=0, sticky="nsew", padx=2, ipady=6)
+        move_lbl.bind("<ButtonPress-1>", self._start_drag)
+        move_lbl.bind("<B1-Motion>", self._on_drag)
 
         clr_b = self._make_btn(bar_row, "Clear", self._clear_buffer, bg=KEY_SPECIAL, font_size=11, bold=True, width=7)
-        clr_b.grid(row=0, column=0, sticky="nsew", padx=2, ipady=6)
+        clr_b.grid(row=0, column=1, sticky="nsew", padx=2, ipady=6)
 
         self._preview_lbl = tk.Label(
             bar_row,
@@ -200,16 +228,19 @@ class VirtualKeyboardWindow:
             anchor="w",
             padx=12,
             font=("Segoe UI", 12),
+            cursor="fleur",
         )
-        self._preview_lbl.grid(row=0, column=1, sticky="nsew", padx=2, ipady=6)
+        self._preview_lbl.grid(row=0, column=2, sticky="nsew", padx=2, ipady=6)
+        self._preview_lbl.bind("<ButtonPress-1>", self._start_drag)
+        self._preview_lbl.bind("<B1-Motion>", self._on_drag)
 
         spk_b = self._make_btn(bar_row, "Speak", self._speak_buffer, bg=KEY_SPECIAL, font_size=11, bold=True, width=8)
-        spk_b.grid(row=0, column=2, sticky="nsew", padx=2, ipady=6)
+        spk_b.grid(row=0, column=3, sticky="nsew", padx=2, ipady=6)
 
         cls_b = self._make_btn(
             bar_row, "✕ Close", self.hide, bg=KEY_CLOSE, hover_bg=KEY_CLOSE_HOVER, font_size=11, bold=True, width=9
         )
-        cls_b.grid(row=0, column=3, sticky="nsew", padx=2, ipady=6)
+        cls_b.grid(row=0, column=4, sticky="nsew", padx=2, ipady=6)
 
         self._keys_frame = tk.Frame(outer, bg=BG)
         self._keys_frame.pack(fill="both", expand=True)

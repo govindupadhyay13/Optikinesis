@@ -267,7 +267,9 @@ class WebcamHeadTracker:
                     except Exception:
                         pass
 
-                    if float(gray.mean()) < 15.0 and float(gray.std()) < 6.0:
+                    g_mean = float(gray.mean())
+                    g_std = float(gray.std())
+                    if (g_mean < 20.0 and g_std < 6.0) or g_std < 2.0:
                         dark_frames += 1
                         if dark_frames == 15 and self.on_error:
                             self.on_error("Camera image is black — check your physical privacy shutter, Fn camera key, or room lighting.")

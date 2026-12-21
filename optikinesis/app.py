@@ -434,6 +434,7 @@ class AppController:
 
             event = self._gestures.process(sample, enabled)
             if event is not None:
+                log.info("Gesture %s (%.1f deg)", event.gesture.value, event.magnitude)
                 if event.gesture == HeadGesture.NOD:
                     self.last_nod_depth = event.magnitude
                     if self._nod_calibration is not None:

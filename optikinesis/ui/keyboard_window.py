@@ -10,6 +10,14 @@ from ..core.predictor import WordPredictor
 from ..services.event_synthesizer import VK_BACK, VK_RETURN, VK_TAB, EventSynthesizer
 
 user32 = ctypes.windll.user32
+user32.GetWindowLongW.argtypes = [ctypes.c_void_p, ctypes.c_int]
+user32.GetWindowLongW.restype = ctypes.c_long
+user32.SetWindowLongW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_long]
+user32.SetWindowLongW.restype = ctypes.c_long
+user32.SetWindowPos.argtypes = [
+    ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint
+]
+user32.SetWindowPos.restype = ctypes.c_int
 
 GWL_EXSTYLE = -20
 WS_EX_NOACTIVATE = 0x08000000

@@ -40,8 +40,10 @@ class GestureDetector:
     def __init__(self, settings: Optional[GestureSettings] = None) -> None:
         self.settings = settings or GestureSettings()
         self._history: list[_Pose] = []
+        self._vshake_history: list[_Pose] = []
         self._last_raw_yaw: Optional[float] = None
         self._cooldown_until: float = float("-inf")
+        self._vshake_cooldown_until: float = float("-inf")
         self._awaiting_still: bool = False
         self._still_since: Optional[float] = None
         self._roll_baseline: Optional[float] = None
@@ -62,8 +64,10 @@ class GestureDetector:
 
     def reset(self) -> None:
         self._history.clear()
+        self._vshake_history.clear()
         self._last_raw_yaw = None
         self._cooldown_until = float("-inf")
+        self._vshake_cooldown_until = float("-inf")
         self._awaiting_still = False
         self._still_since = None
         self.reset_tilt_baseline()
@@ -76,6 +80,7 @@ class GestureDetector:
 
         if self._history and (t - self._history[-1].t > MotionDifferentiator.MAX_INTERVAL or t <= self._history[-1].t):
             self._history.clear()
+            self._vshake_history.clear()
             self._last_raw_yaw = None
 
         if self._last_raw_yaw is not None and self._history:
@@ -83,12 +88,24 @@ class GestureDetector:
         else:
             yaw = raw_yaw
         self._last_raw_yaw = raw_yaw
-        self._history.append(_Pose(t=t, yaw=yaw, pitch=pitch))
+        pose = _Pose(t=t, yaw=yaw, pitch=pitch)
+        self._history.append(pose)
+        self._vshake_history.append(pose)
 
         if self._history and (t - self._history[0].t > self.HISTORY_SPAN):
             self._history = [p for p in self._history if t - p.t <= self.HISTORY_SPAN]
+        if self._vshake_history and (t - self._vshake_history[0].t > 1.8):
+            self._vshake_history = [p for p in self._vshake_history if t - p.t <= 1.8]
 
         tilt = self._update_tilt(roll, t, enabled)
+
+        # Allow 4x up-down keyboard gesture to detect even if swing 1-2 triggered a single nod.
+        if HeadGesture.VERTICAL_SHAKE in enabled and t >= self._vshake_cooldown_until:
+            ve = self._detect_vertical_shake(t)
+            if ve is not None:
+                self._vshake_cooldown_until = t + max(self.settings.cooldown, 0.8)
+                self._vshake_history = self._vshake_history[-1:]
+                return self._fire(ve)
 
         if self._awaiting_still:
             speed = (
@@ -112,10 +129,6 @@ class GestureDetector:
 
         if HeadGesture.SHAKE in enabled:
             e = self._detect_shake(t)
-            if e is not None:
-                return self._fire(e)
-        if HeadGesture.VERTICAL_SHAKE in enabled:
-            e = self._detect_vertical_shake(t)
             if e is not None:
                 return self._fire(e)
         if HeadGesture.NOD in enabled:
@@ -223,7 +236,7 @@ class GestureDetector:
         return GestureEvent(gesture=HeadGesture.SHAKE, start_time=first.t, time=now, magnitude=largest)
 
     def _detect_vertical_shake(self, now: float) -> Optional[GestureEvent]:
-        window = [p for p in self._history if now - p.t <= self.settings.shake_window]
+        window = [p for p in self._vshake_history if now - p.t <= min(self.settings.shake_window, 1.15)]
         if len(window) < 4:
             return None
         first = window[0]
@@ -231,7 +244,7 @@ class GestureDetector:
         direction = 0
         swings = 0
         largest = 0.0
-        amp = min(self.settings.shake_amplitude, 7.5)
+        amp = min(self.settings.shake_amplitude, 5.5)
 
         for pose in window[1:]:
             d = pose.pitch - anchor
@@ -263,9 +276,9 @@ class GestureDetector:
 
         yaws = [p.yaw for p in window]
         yaw_range = max(yaws) - min(yaws)
-        if yaw_range > largest * self.CROSS_AXIS_ALLOWANCE:
+        if yaw_range > max(largest * 0.8, 6.0):
             return None
-        if self._peak_speed(window, "pitch") < self.MIN_SHAKE_SPEED:
+        if self._peak_speed(window, "pitch") < 35.0:
             return None
 
         return GestureEvent(gesture=HeadGesture.VERTICAL_SHAKE, start_time=first.t, time=now, magnitude=largest)

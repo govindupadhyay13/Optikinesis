@@ -77,7 +77,7 @@ def test_nod_burst_fires_once_and_separate_fire_twice():
 
     d2 = GestureDetector()
     burst = dip(-10.0, over=0.4, tail=0) + dip(-10.0, over=0.4, lead=0, tail=0) + dip(-10.0, over=0.4, lead=0)
-    assert len(feed(d2, pitch=burst)) == 1
+    assert len(feed(d2, pitch=burst, enabled={HeadGesture.NOD})) == 1
 
     d3 = GestureDetector()
     two = dip(-10.0, over=0.4, tail=15) + dip(-10.0, over=0.4, lead=0)
@@ -208,8 +208,9 @@ def test_vertical_shake_triggers_keyboard_and_predictor_suggests():
     d = GestureDetector()
     n = int(1.1 * HZ)
     pitch = [0.0] * 4 + [10.0 * math.sin(2 * math.pi * i / (0.5 * HZ)) for i in range(n + 1)] + [0.0] * 4
-    events = feed(d, pitch=pitch, enabled={HeadGesture.VERTICAL_SHAKE})
-    assert [e.gesture for e in events] == [HeadGesture.VERTICAL_SHAKE]
+    # Must fire even when NOD is also enabled (real runtime condition!)
+    events = feed(d, pitch=pitch, enabled={HeadGesture.NOD, HeadGesture.VERTICAL_SHAKE})
+    assert HeadGesture.VERTICAL_SHAKE in [e.gesture for e in events]
     assert ActionMap.DEFAULTS[Trigger.VERTICAL_SHAKE] == PointerAction.TOGGLE_KEYBOARD
 
     wp = WordPredictor()

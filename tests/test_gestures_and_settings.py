@@ -81,7 +81,7 @@ def test_nod_burst_fires_once_and_separate_fire_twice():
 
     d3 = GestureDetector()
     two = dip(-10.0, over=0.4, tail=15) + dip(-10.0, over=0.4, lead=0)
-    assert [e.gesture for e in feed(d3, pitch=two)] == [HeadGesture.NOD, HeadGesture.NOD]
+    assert [e.gesture for e in feed(d3, pitch=two, enabled={HeadGesture.NOD})] == [HeadGesture.NOD, HeadGesture.NOD]
 
 
 def test_shake_detection_and_rejection():

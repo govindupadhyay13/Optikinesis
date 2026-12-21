@@ -94,8 +94,8 @@ class GestureDetector:
 
         if self._history and (t - self._history[0].t > self.HISTORY_SPAN):
             self._history = [p for p in self._history if t - p.t <= self.HISTORY_SPAN]
-        if self._vshake_history and (t - self._vshake_history[0].t > 1.8):
-            self._vshake_history = [p for p in self._vshake_history if t - p.t <= 1.8]
+        if self._vshake_history and (t - self._vshake_history[0].t > 2.5):
+            self._vshake_history = [p for p in self._vshake_history if t - p.t <= 2.5]
 
         tilt = self._update_tilt(roll, t, enabled)
 
@@ -236,7 +236,7 @@ class GestureDetector:
         return GestureEvent(gesture=HeadGesture.SHAKE, start_time=first.t, time=now, magnitude=largest)
 
     def _detect_vertical_shake(self, now: float) -> Optional[GestureEvent]:
-        window = [p for p in self._vshake_history if now - p.t <= min(self.settings.shake_window, 1.15)]
+        window = [p for p in self._vshake_history if now - p.t <= 2.2]
         if len(window) < 4:
             return None
         first = window[0]
@@ -244,7 +244,7 @@ class GestureDetector:
         direction = 0
         swings = 0
         largest = 0.0
-        amp = min(self.settings.shake_amplitude, 5.5)
+        amp = 4.0
 
         for pose in window[1:]:
             d = pose.pitch - anchor
@@ -276,9 +276,9 @@ class GestureDetector:
 
         yaws = [p.yaw for p in window]
         yaw_range = max(yaws) - min(yaws)
-        if yaw_range > max(largest * 0.8, 6.0):
+        if yaw_range > max(largest * 0.9, 6.0):
             return None
-        if self._peak_speed(window, "pitch") < 35.0:
+        if self._peak_speed(window, "pitch") < 20.0:
             return None
 
         return GestureEvent(gesture=HeadGesture.VERTICAL_SHAKE, start_time=first.t, time=now, magnitude=largest)

@@ -70,16 +70,25 @@ def cursor_looks_clickable() -> bool:
     return False
 
 
+TEXT_INPUT_TYPES = {UIA_EDIT, UIA_COMBOBOX}
+
+
 class ClickableProbe:
-    """Asynchronously checks whether the UI element under (x, y) is clickable."""
+    """Asynchronously checks whether the UI element under (x, y) is clickable or a text box."""
 
     def __init__(self) -> None:
         self._own_pid = os.getpid()
-        self._queue: queue.Queue[tuple[float, float, Callable[[bool], None]]] = queue.Queue(maxsize=4)
+        self._queue: queue.Queue[tuple[str, float, float, Callable[[bool], None]]] = queue.Queue(maxsize=6)
         self._thread = threading.Thread(target=self._worker, name="Optikinesis.ClickableProbe", daemon=True)
         self._thread.start()
 
     def check(self, x: float, y: float, callback: Callable[[bool], None]) -> None:
+        self._enqueue("clickable", x, y, callback)
+
+    def check_text_input(self, x: float, y: float, callback: Callable[[bool], None]) -> None:
+        self._enqueue("text_input", x, y, callback)
+
+    def _enqueue(self, kind: str, x: float, y: float, callback: Callable[[bool], None]) -> None:
         # Drop stale pending probes if full
         while self._queue.full():
             try:
@@ -87,7 +96,7 @@ class ClickableProbe:
             except queue.Empty:
                 break
         try:
-            self._queue.put_nowait((x, y, callback))
+            self._queue.put_nowait((kind, x, y, callback))
         except queue.Full:
             pass
 
@@ -111,14 +120,39 @@ class ClickableProbe:
             walker = None
 
         while True:
-            x, y, cb = self._queue.get()
-            verdict = self._probe_point(uia, walker, x, y)
-            if verdict is None:
-                verdict = True if uia is None else cursor_looks_clickable()
+            kind, x, y, cb = self._queue.get()
+            if kind == "text_input":
+                verdict = self._probe_text_input(uia, walker, x, y)
+            else:
+                verdict = self._probe_point(uia, walker, x, y)
+                if verdict is None:
+                    verdict = True if uia is None else cursor_looks_clickable()
             try:
-                cb(verdict)
+                cb(bool(verdict))
             except Exception:
                 pass
+
+    def _probe_text_input(self, uia, walker, x: float, y: float) -> bool:
+        if uia is None or walker is None:
+            return False
+        try:
+            pt = _POINT(int(round(x)), int(round(y)))
+            el = uia.ElementFromPoint(pt)
+            if el is None or el.CurrentProcessId == self._own_pid:
+                return False
+            for _ in range(3):
+                ctype = el.CurrentControlType
+                if ctype in TEXT_INPUT_TYPES:
+                    return True
+                if ctype in BOUNDARY_TYPES:
+                    break
+                parent = walker.GetParentElement(el)
+                if parent is None:
+                    break
+                el = parent
+            return False
+        except Exception:
+            return False
 
     def _probe_point(self, uia, walker, x: float, y: float) -> bool | None:
         if uia is None or walker is None:

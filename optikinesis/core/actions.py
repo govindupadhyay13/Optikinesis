@@ -132,7 +132,7 @@ class ActionMap:
         Trigger.STEM_TRIPLE: PointerAction.NONE,
         Trigger.NOD: PointerAction.LEFT_CLICK,
         Trigger.SHAKE: PointerAction.TOGGLE_TRACKING,
-        Trigger.VERTICAL_SHAKE: PointerAction.TOGGLE_KEYBOARD,
+        Trigger.VERTICAL_SHAKE: PointerAction.NONE,
         Trigger.TILT_LEFT: PointerAction.NONE,
         Trigger.TILT_RIGHT: PointerAction.NONE,
         Trigger.DWELL: PointerAction.LEFT_CLICK,

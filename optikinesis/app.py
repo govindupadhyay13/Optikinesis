@@ -190,6 +190,7 @@ class AppController:
         self.on_open_settings: Optional[Callable[[], None]] = None
         self.on_open_tour: Optional[Callable[[], None]] = None
         self.on_toggle_keyboard: Optional[Callable[[], None]] = None
+        self.on_show_keyboard: Optional[Callable[[], None]] = None
         self.on_quit: Optional[Callable[[], None]] = None
 
     def start(self) -> None:
@@ -604,6 +605,7 @@ class AppController:
             else:
                 self.synth.click("left", x, y)
                 self._click_feedback(x, y)
+                self._maybe_open_keyboard_for_text_field(x, y)
         elif action == PointerAction.RIGHT_CLICK:
             if self.is_dragging:
                 self._end_drag(x, y)
@@ -614,6 +616,7 @@ class AppController:
                 self._end_drag(x, y)
             self.synth.click("left", x, y, count=2)
             self._click_feedback(x, y)
+            self._maybe_open_keyboard_for_text_field(x, y)
         elif action == PointerAction.MIDDLE_CLICK:
             self.synth.click("middle", x, y)
             self._click_feedback(x, y)
@@ -646,6 +649,15 @@ class AppController:
 
         if action.is_click:
             self._dwell.reset()
+
+    def _maybe_open_keyboard_for_text_field(self, x: float, y: float) -> None:
+        if not self.settings.has_completed_onboarding or self.on_show_keyboard is None:
+            return
+        self.probe.check_text_input(
+            x,
+            y,
+            lambda is_text: self.on_show_keyboard() if (is_text and self.on_show_keyboard is not None) else None,
+        )
 
     def _begin_drag(self, x: float, y: float) -> None:
         self.synth.left_down(x, y)

@@ -328,7 +328,7 @@ class TourWindow:
                 ("Turn your head", "Move the pointer smoothly across all displays"),
                 ("Rest on a button", "Smart Hover Click (ignores plain text & pauses while typing)"),
                 ("Gentle Nod", "Left click at the exact spot you aimed before nodding"),
-                ("Move head up-down (4×)", "Show or hide Virtual Keyboard (hover-to-type + word suggestions)"),
+                ("Click any text box", "Virtual Keyboard opens automatically (hover-to-type + suggestions)"),
                 ("Shake head (4×)", "Pause or resume head tracking anytime"),
                 ("Ctrl+Alt+T / K / C", "Global hotkeys: Pause · Keyboard · Recenter"),
             ]

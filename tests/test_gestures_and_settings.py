@@ -212,7 +212,8 @@ def test_vertical_shake_triggers_keyboard_and_predictor_suggests():
     # Must fire even when NOD is also enabled (real runtime condition!)
     events = feed(d, pitch=pitch, enabled={HeadGesture.NOD, HeadGesture.VERTICAL_SHAKE})
     assert HeadGesture.VERTICAL_SHAKE in [e.gesture for e in events]
-    assert ActionMap.DEFAULTS[Trigger.VERTICAL_SHAKE] == PointerAction.TOGGLE_KEYBOARD
+    # Disabled by default in v8 so repeated nod-clicks don't open the keyboard accidentally
+    assert ActionMap.DEFAULTS[Trigger.VERTICAL_SHAKE] == PointerAction.NONE
 
     wp = WordPredictor()
     sugg = wp.suggest("applicat", limit=4)

@@ -85,6 +85,7 @@ def main() -> None:
     controller.on_open_settings = lambda: main_win.show()
     controller.on_open_tour = lambda: tour_win.show()
     controller.on_toggle_keyboard = lambda: dispatch_ui(keyboard_win.toggle)
+    controller.on_show_keyboard = lambda: dispatch_ui(keyboard_win.show)
     controller.on_quit = _quit
 
     controller.start()

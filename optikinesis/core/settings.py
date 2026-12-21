@@ -109,7 +109,7 @@ class DwellSettings:
 
 @dataclass
 class AppSettings:
-    CURRENT_VERSION = 7
+    CURRENT_VERSION = 8
 
     version: int = CURRENT_VERSION
     pointer: PointerSettings = field(default_factory=PointerSettings)
@@ -213,5 +213,11 @@ class AppSettings:
             for trig in (Trigger.TILT_LEFT, Trigger.TILT_RIGHT, Trigger.STEM_TRIPLE):
                 if s.actions[trig] == PointerAction.TOGGLE_SCROLL_MODE:
                     s.actions[trig] = PointerAction.NONE
+        if s.version < 8:
+            from .actions import PointerAction, Trigger
+
+            # Auto-open keyboard on text fields instead of vertical shake (avoids nod-click conflicts).
+            if s.actions[Trigger.VERTICAL_SHAKE] == PointerAction.TOGGLE_KEYBOARD:
+                s.actions[Trigger.VERTICAL_SHAKE] = PointerAction.NONE
         s.version = self.CURRENT_VERSION
         return s

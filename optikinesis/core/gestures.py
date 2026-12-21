@@ -31,9 +31,9 @@ class GestureDetector:
     NOD_RETURN_FRACTION: float = 0.65
     CROSS_AXIS_ALLOWANCE: float = 0.6
     MIN_NOD_SPEED: float = 20.0
-    MIN_SHAKE_SPEED: float = 45.0
+    MIN_SHAKE_SPEED: float = 25.0
     SHAKE_SWINGS: int = 4
-    HISTORY_SPAN: float = 1.5
+    HISTORY_SPAN: float = 5.5
     SETTLED_SPEED: float = 25.0
     SETTLED_FOR: float = 0.15
 
@@ -144,6 +144,8 @@ class GestureDetector:
         self._awaiting_still = True
         self._still_since = None
         self._tilt_candidate = None
+        if event.gesture == HeadGesture.SHAKE:
+            self._history = self._history[-1:]
         return event
 
     @staticmethod
@@ -189,7 +191,7 @@ class GestureDetector:
         return None
 
     def _detect_shake(self, now: float) -> Optional[GestureEvent]:
-        window = [p for p in self._history if now - p.t <= self.settings.shake_window]
+        window = [p for p in self._history if now - p.t <= max(self.settings.shake_window, 5.0)]
         if len(window) < 4:
             return None
         first = window[0]
@@ -197,11 +199,12 @@ class GestureDetector:
         direction = 0
         swings = 0
         largest = 0.0
+        amp = max(self.settings.shake_amplitude, 12.0)
 
         for pose in window[1:]:
             d = pose.yaw - anchor
             if direction == 0:
-                if abs(d) >= self.settings.shake_amplitude:
+                if abs(d) >= amp:
                     direction = 1 if d > 0 else -1
                     swings = 1
                     largest = abs(d)
@@ -209,7 +212,7 @@ class GestureDetector:
             elif direction == 1:
                 if pose.yaw > anchor:
                     anchor = pose.yaw
-                elif anchor - pose.yaw >= self.settings.shake_amplitude:
+                elif anchor - pose.yaw >= amp:
                     swings += 1
                     largest = max(largest, anchor - pose.yaw)
                     direction = -1
@@ -217,7 +220,7 @@ class GestureDetector:
             else:
                 if pose.yaw < anchor:
                     anchor = pose.yaw
-                elif pose.yaw - anchor >= self.settings.shake_amplitude:
+                elif pose.yaw - anchor >= amp:
                     swings += 1
                     largest = max(largest, pose.yaw - anchor)
                     direction = 1
@@ -228,11 +231,12 @@ class GestureDetector:
 
         pitches = [p.pitch for p in window]
         pitch_range = max(pitches) - min(pitches)
-        if pitch_range > largest * self.CROSS_AXIS_ALLOWANCE:
+        if pitch_range > largest * 0.8:
             return None
         if self._peak_speed(window, "yaw") < self.MIN_SHAKE_SPEED:
             return None
 
+        # Clear history so the next pause/resume starts fresh
         return GestureEvent(gesture=HeadGesture.SHAKE, start_time=first.t, time=now, magnitude=largest)
 
     def _detect_vertical_shake(self, now: float) -> Optional[GestureEvent]:

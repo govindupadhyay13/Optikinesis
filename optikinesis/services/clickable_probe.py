@@ -203,8 +203,6 @@ class ClickableProbe:
                     return True
                 if depth <= 2 and ctype == UIA_PANE and self._is_compact(el) and cursor_looks_clickable():
                     return True
-                if depth <= 1 and cursor_looks_text():
-                    return True
                 parent = walker.GetParentElement(el)
                 if parent is None:
                     break

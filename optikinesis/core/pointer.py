@@ -48,7 +48,7 @@ class PointerMapper:
     def cursor_velocity(rates: AngularRates, settings: PointerSettings) -> Vec2:
         """Turning head left (+yaw) moves cursor left (-x); looking up (+pitch) moves up (-y)."""
         dx = -PointerMapper.axis_speed(rates.yaw, settings)
-        dy = -PointerMapper.axis_speed(rates.pitch, settings)
+        dy = -PointerMapper.axis_speed(rates.pitch, settings) * settings.vertical_sensitivity
         if settings.invert_horizontal:
             dx = -dx
         if settings.invert_vertical:

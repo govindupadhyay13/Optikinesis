@@ -336,6 +336,7 @@ class MainWindow:
 
         c = self._card("POINTER RESPONSE")
         self._slider(c, "Sensitivity", 0.2, 4.0, 0.05, p.sensitivity, lambda v: setattr(p, "sensitivity", v), fmt="{:.2f}x")
+        self._slider(c, "Up / Down sensitivity boost", 0.5, 3.0, 0.05, p.vertical_sensitivity, lambda v: setattr(p, "vertical_sensitivity", v), fmt="{:.2f}x")
         self._slider(c, "Acceleration", 0.0, 2.0, 0.05, p.acceleration, lambda v: setattr(p, "acceleration", v), fmt="{:.2f}")
         self._slider(c, "Deadzone (deg/s)", 0.0, 15.0, 0.5, p.deadzone, lambda v: setattr(p, "deadzone", v), fmt="{:.1f}")
         self._slider(c, "Smoothing", 0.0, 0.92, 0.02, p.smoothing, lambda v: setattr(p, "smoothing", v), fmt="{:.2f}")

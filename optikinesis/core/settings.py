@@ -34,6 +34,7 @@ def _from_dict(cls: type, data: Any) -> Any:
 @dataclass
 class PointerSettings:
     sensitivity: float = 1.0
+    vertical_sensitivity: float = 1.65
     acceleration: float = 0.6
     deadzone: float = 3.0
     smoothing: float = 0.55
@@ -45,6 +46,7 @@ class PointerSettings:
     def to_dict(self) -> dict[str, Any]:
         return {
             "sensitivity": self.sensitivity,
+            "vertical_sensitivity": self.vertical_sensitivity,
             "acceleration": self.acceleration,
             "deadzone": self.deadzone,
             "smoothing": self.smoothing,
